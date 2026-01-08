@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Supplier List - CafeHouse</title>
+
+<!-- CSS: Bootstrap, FA, DataTables -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+<link href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css" rel="stylesheet"/>
+
+<!-- Optional app styles (header/sidebar) -->
+<link rel="stylesheet" th:href="@{/css/sidebar.css}"/>
+
+<style>
+:root{ --cafe-primary:#A65E2E; --cafe-dark:#4E3B31; --cafe-light:#C69C6D; --header-h:64px; }
+html,body{ background:#f8f9fa; font-family:'Poppins',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; }
+.main-content{ padding:2rem 1.5rem 3rem; min-height:100vh; padding-top:calc(var(--header-h) + 2rem); }
+@media (max-width:992px){ .main-content{ padding:1.5rem 1rem 2rem; padding-top:calc(var(--header-h)+1.5rem);} }
+
+/* Page Header */
+.page-header{ background:linear-gradient(135deg,var(--cafe-dark) 0%,var(--cafe-primary) 100%);
+border-radius:16px; padding:2rem; margin-bottom:2rem; box-shadow:0 8px 24px rgba(166,94,46,.2); color:#fff; }
+.page-title{ font-size:2rem; font-weight:700; margin:0 0 .5rem 0; }
+.breadcrumb{ background:rgba(255,255,255,.1); padding:.5rem 1rem; border-radius:8px; margin-bottom:0; }
+.breadcrumb-item{ color:rgba(255,255,255,.8); } .breadcrumb-item.active{ color:#fff; }
+.breadcrumb-item a{ color:#fff; text-decoration:none; transition:.2s; } .breadcrumb-item a:hover{ color:var(--cafe-light); }
+.breadcrumb-item+.breadcrumb-item::before{ color:rgba(255,255,255,.6); }
+
+.btn-add-supplier{ background:rgba(255,255,255,.2); border:2px solid rgba(255,255,255,.5); color:#fff;
+padding:.625rem 1.5rem; font-weight:600; border-radius:8px; transition:.2s; text-decoration:none; }
+.btn-add-supplier:hover{ background:rgba(255,255,255,.3); border-color:rgba(255,255,255,.8); color:#fff;
+transform:translateY(-2px); box-shadow:0 4px 12px rgba(255,255,255,.2); }
+
+/* Table Card */
+.content-card{ background:#fff; border-radius:12px; box-shadow:0 2px 12px rgba(0,0,0,.08); overflow:hidden; }
+.table-card-header{ background:linear-gradient(to right,var(--cafe-dark),var(--cafe-primary));
+padding:1.25rem 1.5rem; border-bottom:3px solid var(--cafe-light); }
+.table-card-title{ color:#fff; font-size:1.25rem; font-weight:600; margin:0; display:flex; align-items:center; gap:.5rem; }
+
+/* DataTables */
+.dataTables_wrapper{ padding:1.5rem; }
+.dataTables_filter input{ border:2px solid #e9ecef; border-radius:8px; padding:.5rem 1rem; margin-left:.5rem; transition:.2s; }
+.dataTables_filter input:focus{ border-color:var(--cafe-primary); outline:none; box-shadow:0 0 0 .2rem rgba(166,94,46,.15); }
+.dataTables_length select{ border:2px solid #e9ecef; border-radius:8px; padding:.5rem; margin:0 .5rem; }
+
+/* Table */
+.table{ margin-bottom:0 !important; }
+.table thead th{ background:linear-gradient(to right,var(--cafe-dark),var(--cafe-primary)); color:#fff; font-weight:600;
+text-transform:uppercase; font-size:.8rem; letter-spacing:.5px; padding:1rem; border:none; white-space:nowrap; }
+.table thead th i{ color:var(--cafe-light); }
+.table tbody td{ padding:1rem; vertical-align:middle; border-color:#f1f3f5; }
+.table tbody tr{ transition:background-color .15s ease; } .table tbody tr:hover{ background:#f8f9fa; }
+.table tbody td:first-child{ font-weight:700; color:var(--cafe-primary); }
+.table tbody td a{ text-decoration:none; transition:.2s; } .table tbody td a:hover{ color:var(--cafe-dark); text-decoration:underline; }
+
+/* Buttons */
+.btn-action-edit{ background:linear-gradient(135deg,#ffc107 0%,#ff9800 100%); border:none; color:#000;
+padding:.5rem .85rem; border-radius:6px; font-weight:500; font-size:.875rem; transition:.2s; display:inline-block; }
+.btn-action-edit:hover{ background:linear-gradient(135deg,#ffb300 0%,#f57c00 100%); transform:translateY(-1px);
+box-shadow:0 4px 12px rgba(255,193,7,.3); color:#000; }
+.btn-action-delete{ background:linear-gradient(135deg,#dc3545 0%,#c82333 100%); border:none; color:#fff;
+padding:.5rem .85rem; border-radius:6px; font-weight:500; font-size:.875rem; transition:.2s; display:inline-block; }
+.btn-action-delete:hover{ background:linear-gradient(135deg,#bd2130 0%,#a71d2a 100%); transform:translateY(-1px);
+box-shadow:0 4px 12px rgba(220,53,69,.3); color:#fff; }
+
+.highlight{ background:linear-gradient(135deg,#fff3cd 0%,#ffe69c 100%); padding:.1rem .25rem; border-radius:3px; }
+
+/* Modal */
+.modal-content{ border:none; border-radius:12px; overflow:hidden; box-shadow:0 10px 40px rgba(0,0,0,.2); }
+.modal-header.bg-primary{ background:linear-gradient(135deg,var(--cafe-dark) 0%,var(--cafe-primary) 100%) !important;
+color:#fff; padding:1.5rem; border-bottom:3px solid var(--cafe-light); }
+.modal-header.bg-danger{ background:linear-gradient(135deg,#dc3545 0%,#c82333 100%) !important;
+color:#fff; padding:1.5rem; border-bottom:3px solid #ff6b7a; }
+.modal-title{ font-weight:700; font-size:1.25rem; }
+.modal-body{ padding:2rem; }
+.modal-footer.bg-light{ background:#f8f9fa !important; padding:1.25rem 2rem; border-top:1px solid #e9ecef; }
+.btn-close-white{ filter:brightness(0) invert(1); }
+
+/* Delete Confirmation Modal Specific Styles */
+.delete-warning-box{ background:linear-gradient(135deg,#fff3cd 0%,#ffe69c 100%); border-left:4px solid #ffc107;
+padding:1rem; border-radius:8px; margin-bottom:1.5rem; }
+.delete-warning-icon{ color:#856404; font-size:1.5rem; }
+.delete-info-box{ background:#f8f9fa; border-radius:8px; padding:1rem; margin-top:1rem; }
+.delete-info-label{ font-weight:600; color:#495057; font-size:.875rem; margin-bottom:.25rem; }
+.delete-info-value{ color:#6c757d; font-size:.9rem; }
+.delete-details-box{ background:linear-gradient(135deg,#ffe0e0 0%,#ffcccc 100%); border-left:4px solid #dc3545;
+padding:1rem; border-radius:8px; margin-top:1rem; }
+.delete-details-title{ color:#721c24; font-weight:600; font-size:.9rem; margin-bottom:.5rem; display:flex; align-items:center; gap:.5rem; }
+.delete-details-list{ margin:0; padding-left:1.25rem; color:#721c24; font-size:.875rem; }
+.delete-details-list li{ margin-bottom:.25rem; }
+
+/* Form controls */
+.form-label{ font-weight:600; color:#495057; margin-bottom:.5rem; font-size:.9rem; }
+.form-control, textarea{ border:2px solid #e9ecef; border-radius:8px; padding:.75rem 1rem; transition:.2s; }
+.form-control:focus, textarea:focus{ border-color:var(--cafe-primary); box-shadow:0 0 0 .2rem rgba(166,94,46,.15); }
+
+/* Enhanced validation styles */
+.form-control.is-invalid, 
+textarea.is-invalid {
+    border-color: #dc3545 !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23dc3545'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23dc3545' stroke='none'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right calc(0.375em + 0.1875rem) center;
+    background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+    padding-right: calc(1.5em + 0.75rem);
+}
+
+.form-control.is-valid,
+textarea.is-valid {
+    border-color: #198754 !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3e%3cpath fill='%23198754' d='M2.3 6.73.6 4.53c-.4-1.04.46-1.4 1.1-.8l1.1 1.4 3.4-3.8c.6-.63 1.6-.27 1.2.7l-4 4.6c-.43.5-.8.4-1.1.1z'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right calc(0.375em + 0.1875rem) center;
+    background-size: calc(0.75em + 0.375rem) calc(0.75em + 0.375rem);
+    padding-right: calc(1.5em + 0.75rem);
+}
+
+.invalid-feedback {
+    display: none;
+    width: 100%;
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: #dc3545;
+    font-weight: 500;
+}
+
+textarea.is-invalid {
+    background-position: top calc(0.375em + 0.1875rem) right calc(0.375em + 0.1875rem);
+}
+
+textarea.is-valid {
+    background-position: top calc(0.375em + 0.1875rem) right calc(0.375em + 0.1875rem);
+}
+
+/* Global alerts */
+.alert-stack{ position:fixed; top:16px; right:16px; z-index:1080; display:flex; flex-direction:column; gap:8px;
+width:min(380px, calc(100% - 32px)); }
+.alert{ border-radius:10px; border:none; box-shadow:0 4px 12px rgba(0,0,0,.1); padding:1rem 1.25rem; }
+.alert-success{ background:linear-gradient(135deg,#d1f4e0 0%,#a7f3d0 100%); border-left:4px solid #198754; color:#065f46; }
+.alert-danger{ background:linear-gradient(135deg,#ffe0e0 0%,#ffcccc 100%); border-left:4px solid #dc3545; color:#721c24; }
+.fade-out{ opacity:0; transition:opacity .35s ease; }
+
+/* Empty state */
+.empty-state{ padding:3rem 1rem; text-align:center; color:#6c757d; }
+.empty-state-icon{ font-size:3rem; color:#dee2e6; margin-bottom:1rem; }
+
+/* Pagination */
+.dataTables_wrapper .dataTables_paginate .paginate_button{ padding:.5rem .85rem; margin:0 2px; border-radius:6px; border:1px solid #dee2e6; }
+.dataTables_wrapper .dataTables_paginate .paginate_button.current{
+background:linear-gradient(135deg,var(--cafe-dark) 0%,var(--cafe-primary) 100%); color:#fff !important; border-color:var(--cafe-primary);}
+.dataTables_wrapper .dataTables_paginate .paginate_button:hover{ background:var(--cafe-light); color:#fff !important; border-color:var(--cafe-primary); }
+
+@media (max-width:768px){
+.page-header{ padding:1.5rem; } .page-title{ font-size:1.5rem; }
+.table thead th,.table tbody td{ padding:.75rem .5rem; font-size:.875rem; }
+.modal-body{ padding:1.5rem; }
+}
+@media (max-width:576px){
+.page-title{ font-size:1.25rem; } .btn-add-supplier{ width:100%; margin-top:1rem; }
+}
+</style>
+</head>
+<body>
+<!-- App fragments -->
+<div th:replace="fragments/header :: header"></div>
+<div th:replace="fragments/sidebar :: sidebar"></div>
+
+<!-- Floating alert stack -->
+<div id="alertStack" class="alert-stack"></div>
+
+<div class="main-content">
+<!-- Page Header -->
+<div class="page-header">
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+<div>
+<h2 class="page-title"><i class="fas fa-truck me-2"></i>Supplier Management</h2>
+<nav aria-label="breadcrumb">
+<ol class="breadcrumb">
+<li class="breadcrumb-item"><a th:href="@{/admindashboard}"><i class="fas fa-home me-1"></i>Dashboard</a></li>
+<li class="breadcrumb-item active">Supplier List</li>
+</ol>
+</nav>
+</div>
+<div>
+<a href="#" id="openAddSupplierModal" class="btn btn-add-supplier"><i class="fas fa-plus me-2"></i>Add New Supplier</a>
+</div>
+</div>
+</div>
+
+<!-- Table Card -->
+<div class="content-card">
+<div class="table-card-header">
+<h5 class="table-card-title"><i class="fas fa-list"></i> All Suppliers</h5>
+</div>
+
+<!-- Flash messages -->
+<div style="padding:1.5rem 1.5rem 0 1.5rem;">
+<div th:if="${successMsg}" class="alert alert-success auto-dismiss d-flex align-items-center">
+<i class="fas fa-check-circle me-2"></i><span th:text="${successMsg}">Success</span>
+</div>
+<div th:if="${msg}" class="alert alert-success auto-dismiss d-flex align-items-center">
+<i class="fas fa-check-circle me-2"></i><span th:text="${msg}">Message</span>
+</div>
+<div th:if="${errorMsg}" class="alert alert-danger auto-dismiss d-flex align-items-center">
+<i class="fas fa-exclamation-triangle me-2"></i><span th:text="${errorMsg}">Error</span>
+</div>
+</div>
+
+<!-- Table -->
+<div class="table-responsive">
+<table id="supplierTable" class="table table-hover">
+<thead>
+<tr>
+<th>#</th>
+<th><i class="fas fa-user me-2"></i>Name</th>
+<th><i class="fas fa-map-marker-alt me-2"></i>Address</th>
+<th><i class="fas fa-phone me-2"></i>Phone</th>
+<th><i class="fas fa-envelope me-2"></i>Email</th>
+<th><i class="fas fa-cogs me-2"></i>Actions</th>
+</tr>
+</thead>
+<tbody>
+<tr th:each="obj, no : ${supObj}">
+<td><span th:text="${no.count}">1</span></td>
+<td><strong th:text="${obj != null ? obj.name : '—'}">—</strong></td>
+<td th:text="${obj != null ? obj.address : '—'}">—</td>
+<td><span class="text-muted" th:text="${obj != null ? obj.phone : '—'}">—</span></td>
+<td>
+<a th:href="${(obj != null and obj.email != null) ? 'mailto:' + obj.email : null}"
+th:text="${(obj != null and obj.email != null) ? obj.email : '—'}">—</a>
+</td>
+<td class="text-nowrap">
+<a href="#"
+class="btn btn-action-edit btn-sm btn-edit-supplier me-2"
+th:attr="data-id=${obj != null ? obj.id : 0},
+data-name=${obj != null && obj.name != null ? obj.name : ''},
+data-address=${obj != null && obj.address != null ? obj.address : ''},
+data-phone=${obj != null && obj.phone != null ? obj.phone : ''},
+data-email=${obj != null && obj.email != null ? obj.email : ''}">
+<i class="fas fa-edit me-1"></i>Edit
+</a>
+<a href="#"
+class="btn btn-action-delete btn-sm btn-delete-supplier"
+th:attr="data-id=${obj != null ? obj.id : 0},
+data-name=${obj != null && obj.name != null ? obj.name : ''},
+data-email=${obj != null && obj.email != null ? obj.email : ''}">
+<i class="fas fa-trash me-1"></i>Delete
+</a>
+</td>
+</tr>
+
+<tr th:if="${#lists.isEmpty(supObj)}">
+<td colspan="6">
+<div class="empty-state">
+<div class="empty-state-icon"><i class="fas fa-truck"></i></div>
+<p class="fw-semibold mb-1">No suppliers found</p>
+<p class="text-muted mb-0">Click "Add New Supplier" to create your first supplier</p>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+
+<!-- ADD SUPPLIER MODAL -->
+<div class="modal fade" id="addSupplierModal" tabindex="-1" aria-labelledby="addSupplierLabel" aria-hidden="true">
+<div class="modal-dialog modal-dialog-centered">
+<div class="modal-content">
+<div class="modal-header bg-primary">
+<h5 class="modal-title" id="addSupplierLabel"><i class="fas fa-plus me-2"></i>Add Supplier</h5>
+<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+</div>
+<form th:action="@{/supplier/sup-add}" method="post" id="addSupplierForm" novalidate>
+<div class="modal-body">
+<div class="mb-3">
+<label class="form-label" for="supName">Shop Name *</label>
+<input type="text" class="form-control" id="supName" name="name" required>
+</div>
+<div class="mb-3">
+<label class="form-label" for="supAddress">Address *</label>
+<textarea class="form-control" id="supAddress" name="address" rows="3" required></textarea>
+</div>
+<div class="mb-3">
+<label class="form-label" for="supPhone">Phone *</label>
+<input type="text" class="form-control" id="supPhone" name="phone" required>
+</div>
+<div class="mb-0">
+<label class="form-label" for="supEmail">Email *</label>
+<input type="email" class="form-control" id="supEmail" name="email" required>
+</div>
+</div>
+<div class="modal-footer bg-light">
+<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+<button type="submit" id="addSubmitBtn" class="btn btn-success">
+<span class="btn-text"><i class="fas fa-save me-2"></i>Save</span>
+<span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+</button>
+</div>
+</form>
+</div>
+</div>
+</div>
+
+<!-- EDIT SUPPLIER MODAL -->
+<div class="modal fade" id="editSupplierModal" tabindex="-1" aria-labelledby="editSupplierLabel" aria-hidden="true">
+<div class="modal-dialog modal-dialog-centered">
+<div class="modal-content">
+<div class="modal-header bg-primary">
+<h5 class="modal-title" id="editSupplierLabel"><i class="fas fa-edit me-2"></i>Edit Supplier</h5>
+<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+</div>
+<form th:action="@{/supplier/sup-update}" method="post" id="editSupplierForm" novalidate>
+<input type="hidden" name="id" id="editSupId"/>
+<div class="modal-body">
+<div class="mb-3">
+<label class="form-label" for="editSupName">Shop Name *</label>
+<input type="text" class="form-control" id="editSupName" name="name" required>
+</div>
+<div class="mb-3">
+<label class="form-label" for="editSupAddress">Address *</label>
+<textarea class="form-control" id="editSupAddress" name="address" rows="3" required></textarea>
+</div>
+<div class="mb-3">
+<label class="form-label" for="editSupPhone">Phone *</label>
+<input type="text" class="form-control" id="editSupPhone" name="phone" required>
+</div>
+<div class="mb-0">
+<label class="form-label" for="editSupEmail">Email *</label>
+<input type="email" class="form-control" id="editSupEmail" name="email" required>
+</div>
+</div>
+<div class="modal-footer bg-light">
+<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+<button type="submit" id="editSubmitBtn" class="btn btn-primary">
+<span class="btn-text"><i class="fas fa-save me-2"></i>Update</span>
+<span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+</button>
+</div>
+</form>
+</div>
+</div>
+</div>
+
+<!-- DELETE CONFIRMATION MODAL -->
+<div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteConfirmLabel" aria-hidden="true">
+<div class="modal-dialog modal-dialog-centered">
+<div class="modal-content">
+<div class="modal-header bg-danger">
+<h5 class="modal-title" id="deleteConfirmLabel">
+<i class="fas fa-trash-alt me-2"></i>Confirm Deletion
+</h5>
+<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<div class="modal-body">
+<!-- Warning Box -->
+<div class="delete-warning-box">
+<div class="d-flex align-items-start gap-3">
+<div class="delete-warning-icon">
+<i class="fas fa-exclamation-triangle"></i>
+</div>
+<div>
+<h6 class="mb-1 fw-bold" style="color:#856404;">Delete Supplier?</h6>
+<p class="mb-0" style="color:#856404;font-size:.875rem;">
+This action cannot be undone. All supplier data will be permanently removed.
+</p>
+</div>
+</div>
+</div>
+
+<!-- Supplier Info -->
+<div class="delete-info-box">
+<div class="delete-info-label"><i class="fas fa-user me-1"></i> Supplier to be deleted:</div>
+<div class="delete-info-value" style="font-weight:600;font-size:1rem;color:#495057;" id="deleteSupplierName">—</div>
+<div class="delete-info-label mt-2"><i class="fas fa-envelope me-1"></i> Email:</div>
+<div class="delete-info-value" id="deleteSupplierEmail">—</div>
+<div class="delete-info-label mt-2"><i class="fas fa-id-badge me-1"></i> ID:</div>
+<div class="delete-info-value" id="deleteSupplierId">—</div>
+</div>
+
+<!-- What will be deleted -->
+<div class="delete-details-box">
+<div class="delete-details-title">
+<i class="fas fa-info-circle"></i> What will be deleted:
+</div>
+<ul class="delete-details-list">
+<li>Supplier account and contact information</li>
+<li>All associated data and history</li>
+<li>Supplier permissions and access rights</li>
+</ul>
+</div>
+</div>
+<div class="modal-footer bg-light">
+<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+<i class="fas fa-times me-2"></i>Cancel
+</button>
+<button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+<i class="fas fa-trash me-2"></i>Delete Supplier
+</button>
+</div>
+</div>
+</div>
+</div>
+
+<!-- JS: jQuery, Bootstrap, DataTables -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+<script>
+/* ---------- Floating alert helper ---------- */
+function showAutoAlert(type, message, ms = 3000) {
+    const stack = document.getElementById('alertStack');
+    const wrap = document.createElement('div');
+    wrap.className = `alert alert-${type} shadow`;
+    wrap.role = 'alert';
+    wrap.innerHTML = `
+        <div class="d-flex align-items-start gap-2">
+            <div>${
+                type === 'success' ? '<i class="fa-solid fa-circle-check me-1"></i>' :
+                type === 'warning' ? '<i class="fa-solid fa-triangle-exclamation me-1"></i>' :
+                type === 'info' ? '<i class="fa-solid fa-circle-info me-1"></i>' :
+                '<i class="fa-solid fa-circle-exclamation me-1"></i>'
+            } ${message}</div>
+            <button type="button" class="btn-close" aria-label="Close"></button>
+        </div>`;
+    stack.appendChild(wrap);
+    const close = () => { wrap.classList.add('fade-out'); setTimeout(() => wrap.remove(), 350); };
+    wrap.querySelector('.btn-close').addEventListener('click', close);
+    setTimeout(close, ms);
+}
+
+// Auto-dismiss server flash alerts
+document.querySelectorAll('.auto-dismiss').forEach(el => {
+    setTimeout(() => { el.classList.add('fade-out'); setTimeout(() => el.remove(), 350); }, 3000);
+});
+
+/* ---------- DataTable + highlight ---------- */
+$(function(){
+    const dt = $('#supplierTable').DataTable({
+        paging:true, searching:true, ordering:true, info:true,
+        lengthMenu:[5,10,25,50], pageLength:10,
+        columnDefs:[{ orderable:false, targets:5 }],
+        language:{
+            search:"🔎 Search:", lengthMenu:"Show _MENU_ entries",
+            info:"Showing _START_ to _END_ of _TOTAL_ suppliers",
+            paginate:{ first:"First", last:"Last", next:"→", previous:"←" },
+            zeroRecords:"No matching suppliers found"
+        }
+    });
+
+    dt.on('search.dt', function(){
+        const body = $('#supplierTable tbody');
+        body.find('td').removeClass('highlight');
+        const q = dt.search().toLowerCase();
+        if(!q) return;
+        body.find('tr:visible td').each(function(){
+            if($(this).text().toLowerCase().includes(q)) $(this).addClass('highlight');
+        });
+    });
+});
+
+/* ---------- ENHANCED FORM VALIDATION + ERROR HANDLING ---------- */
+(function() {
+    'use strict';
+
+    // Validation rules and messages
+    const validationRules = {
+        name: {
+            minLength: 2,
+            maxLength: 100,
+            pattern: /^[a-zA-Z0-9\s\-&'.]+$/,
+            messages: {
+                required: 'Shop name is required',
+                minLength: 'Shop name must be at least 2 characters',
+                maxLength: 'Shop name cannot exceed 100 characters',
+                pattern: 'Shop name contains invalid characters'
+            }
+        },
+        address: {
+            minLength: 2,
+            maxLength: 255,
+            messages: {
+                required: 'Address is required',
+                minLength: 'Address must be at least 2 characters',
+                maxLength: 'Address cannot exceed 255 characters'
+            }
+        },
+        phone: {
+            pattern: /^[0-9+\-\s()]{6,13}$/,
+            messages: {
+                required: 'Phone number is required',
+                pattern: 'Invalid phone format'
+            }
+        },
+        email: {
+            pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+            messages: {
+                required: 'Email is required',
+                pattern: 'Please enter a valid email address'
+            }
+        }
+    };
+
+    // Show field error
+    function showFieldError(input, message) {
+        input.classList.add('is-invalid');
+        input.classList.remove('is-valid');
+        
+        let feedback = input.nextElementSibling;
+        if (!feedback || !feedback.classList.contains('invalid-feedback')) {
+            feedback = document.createElement('div');
+            feedback.className = 'invalid-feedback';
+            input.parentNode.appendChild(feedback);
+        }
+        feedback.textContent = message;
+        feedback.style.display = 'block';
+    }
+
+    // Clear field error
+    function clearFieldError(input) {
+        input.classList.remove('is-invalid');
+        input.classList.add('is-valid');
+        
+        const feedback = input.nextElementSibling;
+        if (feedback && feedback.classList.contains('invalid-feedback')) {
+            feedback.style.display = 'none';
+        }
+    }
+
+    // Clear all form errors
+    function clearFormErrors(form) {
+        form.querySelectorAll('.form-control, textarea').forEach(input => {
+            input.classList.remove('is-invalid', 'is-valid');
+            const feedback = input.nextElementSibling;
+            if (feedback && feedback.classList.contains('invalid-feedback')) {
+                feedback.style.display = 'none';
+            }
+        });
+    }
+
+    // Validate single field
+    function validateField(input, fieldName) {
+        const value = input.value.trim();
+        const rules = validationRules[fieldName];
+        
+        // Required check
+        if (!value) {
+            showFieldError(input, rules.messages.required);
+            return false;
+        }
+        
+        // Min length check
+        if (rules.minLength && value.length < rules.minLength) {
+            showFieldError(input, rules.messages.minLength);
+            return false;
+        }
+        
+        // Max length check
+        if (rules.maxLength && value.length > rules.maxLength) {
+            showFieldError(input, rules.messages.maxLength);
+            return false;
+        }
+        
+        // Pattern check
+        if (rules.pattern && !rules.pattern.test(value)) {
+            showFieldError(input, rules.messages.pattern);
+            return false;
+        }
+        
+        clearFieldError(input);
+        return true;
+    }
+
+    // Validate entire form
+    function validateForm(form) {
+        let isValid = true;
+        const fieldsToValidate = ['name', 'address', 'phone', 'email'];
+        
+        fieldsToValidate.forEach(fieldName => {
+            const input = form.querySelector(`[name="${fieldName}"]`);
+            if (input && !validateField(input, fieldName)) {
+                isValid = false;
+            }
+        });
+        
+        return isValid;
+    }
+
+    // Real-time validation on blur
+    function attachFieldValidation(form) {
+        ['name', 'address', 'phone', 'email'].forEach(fieldName => {
+            const input = form.querySelector(`[name="${fieldName}"]`);
+            if (input) {
+                // Validate on blur
+                input.addEventListener('blur', () => validateField(input, fieldName));
+                
+                // Re-validate on input if field has error
+                input.addEventListener('input', () => {
+                    if (input.classList.contains('is-invalid')) {
+                        validateField(input, fieldName);
+                    }
+                });
+            }
+        });
+    }
+
+    /* ---------- ADD SUPPLIER MODAL ---------- */
+    const addBtn = document.getElementById('openAddSupplierModal');
+    const addEl = document.getElementById('addSupplierModal');
+    const addModal = new bootstrap.Modal(addEl);
+    const addForm = document.getElementById('addSupplierForm');
+    const addSubmit = document.getElementById('addSubmitBtn');
+
+    // Open add modal
+    addBtn?.addEventListener('click', (e) => {
+        e.preventDefault();
+        addForm.reset();
+        clearFormErrors(addForm);
+        addSubmit.disabled = false;
+        addSubmit.querySelector('.btn-text').classList.remove('d-none');
+        addSubmit.querySelector('.spinner-border').classList.add('d-none');
+        addModal.show();
+        setTimeout(() => document.getElementById('supName')?.focus(), 150);
+    });
+
+    // Add form submission with validation
+    addForm?.addEventListener('submit', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        if (!validateForm(addForm)) {
+            showAutoAlert('danger', 'Please fix all validation errors before submitting', 4000);
+            return false;
+        }
+        
+        // Show loading state
+        addSubmit.disabled = true;
+        addSubmit.querySelector('.btn-text').classList.add('d-none');
+        addSubmit.querySelector('.spinner-border').classList.remove('d-none');
+        
+        // Submit form
+        this.submit();
+    });
+
+    // Attach real-time validation
+    attachFieldValidation(addForm);
+
+    /* ---------- EDIT SUPPLIER MODAL ---------- */
+    const editEl = document.getElementById('editSupplierModal');
+    const editModal = new bootstrap.Modal(editEl);
+    const editForm = document.getElementById('editSupplierForm');
+    const editSubmit = document.getElementById('editSubmitBtn');
+
+    // Open edit modal
+    document.querySelectorAll('.btn-edit-supplier').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            
+            // Populate form fields
+            document.getElementById('editSupId').value = btn.dataset.id || '';
+            document.getElementById('editSupName').value = btn.dataset.name || '';
+            document.getElementById('editSupAddress').value = btn.dataset.address || '';
+            document.getElementById('editSupPhone').value = btn.dataset.phone || '';
+            document.getElementById('editSupEmail').value = btn.dataset.email || '';
+            
+            // Clear any previous errors
+            clearFormErrors(editForm);
+            
+            // Reset submit button
+            editSubmit.disabled = false;
+            editSubmit.querySelector('.btn-text').classList.remove('d-none');
+            editSubmit.querySelector('.spinner-border').classList.add('d-none');
+            
+            editModal.show();
+            setTimeout(() => document.getElementById('editSupName')?.focus(), 150);
+        });
+    });
+
+    // Edit form submission with validation
+    editForm?.addEventListener('submit', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        if (!validateForm(editForm)) {
+            showAutoAlert('danger', 'Please fix all validation errors before updating', 4000);
+            return false;
+        }
+        
+        // Show loading state
+        editSubmit.disabled = true;
+        editSubmit.querySelector('.btn-text').classList.add('d-none');
+        editSubmit.querySelector('.spinner-border').classList.remove('d-none');
+        
+        // Submit form
+        this.submit();
+    });
+
+    // Attach real-time validation
+    attachFieldValidation(editForm);
+
+    /* ---------- Modal close event cleanup ---------- */
+    [addEl, editEl].forEach(modalEl => {
+        modalEl?.addEventListener('hidden.bs.modal', function() {
+            const form = this.querySelector('form');
+            if (form) clearFormErrors(form);
+        });
+    });
+
+})();
+
+/* ---------- DELETE CONFIRMATION MODAL ---------- */
+(function() {
+    'use strict';
+
+    const deleteModal = new bootstrap.Modal(document.getElementById('deleteConfirmModal'));
+    const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+    let deleteUrl = '';
+
+    // Attach event listeners to all delete buttons
+    document.querySelectorAll('.btn-delete-supplier').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            // Get supplier data from data attributes
+            const supplierId = this.dataset.id;
+            const supplierName = this.dataset.name || 'Unknown Supplier';
+            const supplierEmail = this.dataset.email || 'N/A';
+            
+            // Build delete URL (using Thymeleaf URL pattern)
+            deleteUrl = `/supplier/sup-delete?id=${supplierId}`;
+            
+            // Populate modal with supplier info
+            document.getElementById('deleteSupplierId').textContent = supplierId;
+            document.getElementById('deleteSupplierName').textContent = supplierName;
+            document.getElementById('deleteSupplierEmail').textContent = supplierEmail;
+            
+            // Show the modal
+            deleteModal.show();
+        });
+    });
+
+    // Handle confirm delete button click
+    confirmDeleteBtn?.addEventListener('click', function() {
+        if (deleteUrl) {
+            // Redirect to delete URL
+            window.location.href = deleteUrl;
+        }
+    });
+
+    // Clear data when modal is hidden
+    document.getElementById('deleteConfirmModal')?.addEventListener('hidden.bs.modal', function() {
+        deleteUrl = '';
+        document.getElementById('deleteSupplierId').textContent = '—';
+        document.getElementById('deleteSupplierName').textContent = '—';
+        document.getElementById('deleteSupplierEmail').textContent = '—';
+    });
+})();
+
+// Reopen Add modal if server sent an error
+(function(){
+    const hadError = /*[[${errorMsg != null}]]*/ false;
+    if(hadError){
+        const el = document.getElementById('addSupplierModal');
+        if(el) new bootstrap.Modal(el).show();
+        const msgEl = document.querySelector('.auto-dismiss.alert-danger span');
+        if (msgEl) showAutoAlert('danger', msgEl.textContent);
+    }
+})();
+</script>
+</body>
+</html>

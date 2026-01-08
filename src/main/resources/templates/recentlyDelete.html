@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Deleted Items - CafeHouse</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <!-- Font Awesome -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+  <!-- DataTables CSS -->
+  <link href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+
+  <style>
+    :root{
+      --sidebar-width: 250px;
+      --header-height: 64px;
+      --cafe-primary: #A65E2E;
+      --cafe-dark: #4E3B31;
+      --cafe-light: #C69C6D;
+    }
+
+    html, body{
+      background: #f8f9fa;
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    /* Fixed header */
+    #app-header {
+      position: fixed !important;
+      top: 0;
+      left: var(--sidebar-width);
+      right: 0;
+      height: var(--header-height);
+      background: #fff;
+      z-index: 1040;
+      display: flex;
+      align-items: center;
+      padding: 0 1rem;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      margin-left: 0 !important;
+      width: auto !important;
+    }
+
+    @media (max-width: 992px) {
+      #app-header { left: 0; }
+    }
+
+    /* Main content */
+    .main-content{
+      margin: 0 auto;
+      padding: 2rem 1.5rem 3rem;
+      padding-top: calc(var(--header-height) + 2rem);
+      min-height: 100vh;
+    }
+
+    @media (max-width: 992px) {
+      .main-content {
+        padding: 1.5rem 1rem 2rem;
+        padding-top: calc(var(--header-height) + 1.5rem);
+      }
+    }
+
+    /* Page Header */
+    .dashboard-header {
+      background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe-primary) 100%);
+      color: white;
+      padding: 2rem;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(166, 94, 46, 0.3);
+      margin-bottom: 2rem;
+    }
+
+    .dashboard-header h2 {
+      font-size: 2rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .dashboard-header .header-subtitle {
+      font-size: 0.95rem;
+      opacity: 0.9;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    /* Table Card */
+    .table-card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+    }
+
+    .table-card-header {
+      background: linear-gradient(to right, var(--cafe-dark), var(--cafe-primary));
+      color: white;
+      padding: 1.25rem 1.5rem;
+      border-bottom: 3px solid var(--cafe-light);
+    }
+
+    .table-card-header h5 {
+      margin: 0;
+      font-weight: 600;
+      font-size: 1.25rem;
+    }
+
+    .table-card-body {
+      padding: 1.5rem;
+    }
+
+    /* Table Styling */
+    .deleted-items-table {
+      margin: 0;
+      width: 100%;
+    }
+
+    .deleted-items-table thead th {
+      background: linear-gradient(to right, var(--cafe-dark), var(--cafe-primary));
+      color: white;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.8rem;
+      letter-spacing: 0.5px;
+      padding: 1rem 0.75rem;
+      border: none;
+    }
+
+    .deleted-items-table tbody td {
+      padding: 1rem 0.75rem;
+      vertical-align: middle;
+      border-color: #f1f3f5;
+    }
+
+    .deleted-items-table tbody tr {
+      transition: background-color 0.15s ease;
+      border-bottom: 1px solid #f1f3f5;
+    }
+
+    .deleted-items-table tbody tr:hover {
+      background: linear-gradient(135deg, rgba(166, 94, 46, 0.05) 0%, rgba(166, 94, 46, 0.1) 100%);
+    }
+
+    /* Item Type Badge */
+    .item-type {
+      display: inline-block;
+      padding: 0.4rem 0.85rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .item-type.menu {
+      background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+      color: #000;
+    }
+
+    .item-type.category {
+      background: linear-gradient(135deg, #0dcaf0 0%, #0891b2 100%);
+      color: white;
+    }
+
+    .item-type.table {
+      background: linear-gradient(135deg, #6f42c1 0%, #5a32a3 100%);
+      color: white;
+    }
+
+    .item-type.user {
+      background: linear-gradient(135deg, #198754 0%, #157347 100%);
+      color: white;
+    }
+
+    /* NEW: Ingredient badge */
+    .item-type.ingredient {
+      background: linear-gradient(135deg, #A65E2E 0%, #8D5524 100%);
+      color: white;
+    }
+
+    .item-name {
+      font-weight: 600;
+      color: var(--cafe-dark);
+    }
+
+    /* Recall Button */
+    .btn-recall {
+      background: linear-gradient(135deg, #198754 0%, #157347 100%);
+      border: none;
+      color: white;
+      padding: 0.5rem 1.25rem;
+      font-weight: 600;
+      border-radius: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-recall:hover {
+      background: linear-gradient(135deg, #157347 0%, #0f5132 100%);
+      color: white;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(25, 135, 84, 0.3);
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+      color: #6c757d;
+    }
+
+    .empty-state i {
+      font-size: 4rem;
+      color: #dee2e6;
+      margin-bottom: 1.5rem;
+    }
+
+    .empty-state h5 {
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+
+    /* DataTables Customization */
+    .dataTables_wrapper .dataTables_filter input {
+      border: 2px solid #e9ecef;
+      border-radius: 8px;
+      padding: 0.5rem 1rem;
+      margin-left: 0.5rem;
+      transition: border-color 0.2s ease;
+    }
+
+    .dataTables_wrapper .dataTables_filter input:focus {
+      border-color: var(--cafe-primary);
+      outline: none;
+      box-shadow: 0 0 0 0.2rem rgba(166, 94, 46, 0.15);
+    }
+
+    .dataTables_wrapper .dataTables_length select {
+      border: 2px solid #e9ecef;
+      border-radius: 8px;
+      padding: 0.5rem;
+      margin: 0 0.5rem;
+    }
+
+    .dataTables_wrapper .dataTables_paginate .paginate_button {
+      padding: 0.5rem 0.85rem;
+      margin: 0 2px;
+      border-radius: 6px;
+      border: 1px solid #dee2e6;
+    }
+
+    .dataTables_wrapper .dataTables_paginate .paginate_button.current {
+      background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe-primary) 100%);
+      color: white !important;
+      border-color: var(--cafe-primary);
+    }
+
+    .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+      background-color: var(--cafe-light);
+      color: white !important;
+      border-color: var(--cafe-primary);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .dashboard-header h2 {
+        font-size: 1.5rem;
+      }
+
+      .table-card-body {
+        padding: 1rem;
+      }
+
+      .deleted-items-table {
+        font-size: 0.875rem;
+      }
+
+      .deleted-items-table thead th,
+      .deleted-items-table tbody td {
+        padding: 0.75rem 0.5rem;
+      }
+
+      .btn-recall {
+        padding: 0.4rem 0.85rem;
+        font-size: 0.85rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div th:replace="fragments/header :: header"></div>
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+<div class="main-content">
+  <!-- Page Header -->
+  <div class="dashboard-header">
+    <h2>
+      <i class="fas fa-trash-alt me-2"></i>Recently Deleted Items
+    </h2>
+    <div class="header-subtitle">
+      <i class="fas fa-info-circle"></i>
+      Recover deleted items by clicking the Recall button
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div th:if="${deletedMenus.empty and deletedCategories.empty and deletedTables.empty and deletedUsers.empty and deletedIngredients.empty}" class="table-card">
+    <div class="empty-state">
+      <i class="fas fa-check-circle"></i>
+      <h5 class="mt-3">No Deleted Items</h5>
+      <p class="text-muted mb-0">All items are active and safe. No recently deleted items found.</p>
+    </div>
+  </div>
+
+  <!-- Table Card -->
+  <div th:unless="${deletedMenus.empty and deletedCategories.empty and deletedTables.empty and deletedUsers.empty and deletedIngredients.empty}" class="table-card">
+    <div class="table-card-header">
+      <h5>
+        <i class="fas fa-clock me-2"></i>Deleted Items Recovery
+      </h5>
+    </div>
+    <div class="table-card-body">
+      <div class="table-responsive">
+        <table class="deleted-items-table" id="deletedItemsTable">
+          <thead>
+            <tr>
+              <th style="width: 60px;">
+                <i class="fas fa-hashtag me-1"></i>#
+              </th>
+              <th style="width: 140px;">
+                <i class="fas fa-tag me-1"></i>Type
+              </th>
+              <th>
+                <i></i>Name
+              </th>
+              <th style="width: 140px;">
+                <i class="fas fa-cogs me-1"></i>Action
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Deleted Menus -->
+            <tr th:each="menu, i : ${deletedMenus}">
+              <td th:text="${i.index + 1}"></td>
+              <td>
+                <span class="item-type menu">
+                  <i class="fas fa-utensils me-1"></i>Menu
+                </span>
+              </td>
+              <td class="item-name" th:text="${menu.name}"></td>
+              <td>
+                <form th:action="@{/admin/menu/recall/{id}(id=${menu.id})}" method="post" style="display:inline-block;">
+                  <button type="submit" class="btn btn-recall btn-sm">
+                    <i class="fa fa-undo me-1"></i>Recall
+                  </button>
+                </form>
+              </td>
+            </tr>
+
+            <!-- Deleted Categories -->
+            <tr th:each="c, i : ${deletedCategories}">
+              <td th:text="${deletedMenus.size() + i.index + 1}"></td>
+              <td>
+                <span class="item-type category">
+                  <i class="fas fa-folder me-1"></i>Category
+                </span>
+              </td>
+              <td class="item-name" th:text="${c.name}"></td>
+              <td>
+                <form th:action="@{/admin/category/recall/{id}(id=${c.id})}" method="post" style="display:inline-block;">
+                  <button type="submit" class="btn btn-recall btn-sm">
+                    <i class="fa fa-undo me-1"></i>Recall
+                  </button>
+                </form>
+              </td>
+            </tr>
+
+            <!-- Deleted Tables -->
+            <tr th:each="t, i : ${deletedTables}">
+              <td th:text="${deletedMenus.size() + deletedCategories.size() + i.index + 1}"></td>
+              <td>
+                <span class="item-type table">
+                  <i class="fas fa-chair me-1"></i>Table
+                </span>
+              </td>
+              <td class="item-name" th:text="${t.name}"></td>
+              <td>
+                <form th:action="@{/admin/table/recall/{id}(id=${t.id})}" method="post" style="display:inline-block;">
+                  <button type="submit" class="btn btn-recall btn-sm">
+                    <i class="fa fa-undo me-1"></i>Recall
+                  </button>
+                </form>
+              </td>
+            </tr>
+
+            <!-- Deleted Users -->
+            <tr th:each="user, i : ${deletedUsers}">
+              <td th:text="${deletedMenus.size() + deletedCategories.size() + deletedTables.size() + i.index + 1}"></td>
+              <td>
+                <span class="item-type user">
+                  <i class="fas fa-user me-1"></i>User
+                </span>
+              </td>
+              <td class="item-name" th:text="${user.name}"></td>
+              <td>
+                <form th:action="@{/admin/user/recall/{id}(id=${user.id})}" method="post" style="display:inline-block;">
+                  <button type="submit" class="btn btn-recall btn-sm">
+                    <i class="fa fa-undo me-1"></i>Recall
+                  </button>
+                </form>
+              </td>
+            </tr>
+
+            <!-- Deleted Ingredients (NEW) -->
+            <tr th:each="ing, i : ${deletedIngredients}">
+              <td th:text="${deletedMenus.size() + deletedCategories.size() + deletedTables.size() + deletedUsers.size() + i.index + 1}"></td>
+              <td>
+                <span class="item-type ingredient">
+                  <i class="fas fa-mug-saucer me-1"></i>Ingredient
+                </span>
+              </td>
+              <td class="item-name" th:text="${ing.name}"></td>
+              <td>
+                <form th:action="@{/admin/ingredient/recall/{id}(id=${ing.id})}" method="post" style="display:inline-block;">
+                  <button type="submit" class="btn btn-recall btn-sm">
+                    <i class="fa fa-undo me-1"></i>Recall
+                  </button>
+                </form>
+              </td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+<script>
+  $(document).ready(function(){
+    $('#deletedItemsTable').DataTable({
+      paging: true,
+      searching: true,
+      ordering: true,
+      info: true,
+      lengthMenu: [5, 10, 25, 50],
+      pageLength: 10,
+      columnDefs: [
+        { orderable: false, targets: 3 }
+      ],
+      language: {
+        search: "🔍 Search:",
+        lengthMenu: "Show _MENU_ entries",
+        info: "Showing _START_ to _END_ of _TOTAL_ deleted items",
+        paginate: {
+          first: "First",
+          last: "Last",
+          next: "→",
+          previous: "←"
+        },
+        zeroRecords: "No matching items found"
+      }
+    });
+  });
+</script>
+
+</body>
+</html>

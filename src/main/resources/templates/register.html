@@ -1,0 +1,149 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Cafe-House Register</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: rgb(127, 68, 28);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .register-box {
+            background-color: white;
+            padding: 40px;
+            border-radius: 10px;
+            width: 500px;
+            box-shadow: 0px 0px 15px rgba(0, 0, 0, 0.2);
+        }
+         h3 {
+            text-align: center;
+            margin-bottom: 30px;
+           	padding-top: 40px;
+           	 margin-top: 30px;
+            color: #007b8f;
+        }
+        .form-control:focus {
+            box-shadow: none;
+            border-color: #007b8f;
+        }
+        .btn-primary {
+            background-color: #007b8f;
+            border: none;
+        }
+        .btn-primary:hover {
+            background-color: #006b7d;
+        }
+        .links {
+            text-align: center;
+            margin-top: 15px;
+        }
+        label {
+            font-weight: 500;
+        }
+        .text-danger {
+            font-size: 0.9rem;
+        }
+        h2 {
+            text-align: center;
+            margin-bottom: 30px;
+           	padding-top: 40px;
+           	 margin-top: 30px;
+            color: #007b8f;
+        }
+        .form-control:focus {
+            box-shadow: none;
+            border-color: #007b8f;
+        }
+        .btn-primary {
+            background-color: #007b8f;
+            border: none;
+        }
+        .btn-primary:hover {
+            background-color: #006b7d;
+        }
+        .links {
+            text-align: center;
+            margin-top: 15px;
+        }
+        label {
+            font-weight: 500;
+        }
+        .text-danger {
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+<div class="register-box">
+	<h3>Cafe House</h3>
+    <h2>Register</h2>
+
+    <!-- Global Error or Success Messages -->
+    <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+    <div th:if="${successMsg}" class="alert alert-success" th:text="${successMsg}"></div>
+
+    <form th:action="@{/register}" th:object="${user}" method="post" onsubmit="return validatePasswords()">
+
+        <!-- Name -->
+        <div class="mb-3">
+            <label for="name">Full Name:</label>
+            <input id="name" type="text" th:field="*{name}" class="form-control" placeholder="Enter your full name">
+            <div class="text-danger" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
+        </div>
+
+        <!-- Email -->
+        <div class="mb-3">
+            <label for="email">Email:</label>
+            <input id="email" type="email" th:field="*{email}" class="form-control" placeholder="Enter email">
+            <div class="text-danger" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+        </div>
+
+        <!-- Password -->
+        <div class="mb-3">
+            <label for="password">Password:</label>
+            <input id="password" type="password" th:field="*{password}" class="form-control" placeholder="Enter password">
+            <div class="text-danger" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
+        </div>
+
+        <!-- Confirm Password -->
+        <div class="mb-3">
+            <label for="confirmPassword">Confirm Password:</label>
+            <input id="confirmPassword" type="password" class="form-control" placeholder="Re-enter password">
+        </div>
+
+        <!-- Gender -->
+        <div class="mb-3">
+            <label>Gender:</label>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" th:field="*{gender}" value="Male" id="genderMale">
+                <label class="form-check-label" for="genderMale">Male</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" th:field="*{gender}" value="Female" id="genderFemale">
+                <label class="form-check-label" for="genderFemale">Female</label>
+            </div>
+            <div class="text-danger" th:if="${#fields.hasErrors('gender')}" th:errors="*{gender}"></div>
+        </div>
+
+        <!-- Show Password Checkbox -->
+        <div class="mb-3 form-check">
+            <input type="checkbox" id="showPassword" class="form-check-input" onclick="togglePassword()">
+            <label class="form-check-label" for="showPassword">Show Password</label>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100">REGISTER</button>
+    </form>
+
+    <div class="links">
+        <p>Already have an account? <a th:href="@{/login}">Login</a></p>
+    </div>
+</div>
+
+<script th:src="@{/js/register.js}"></script>
+</body>
+</html>

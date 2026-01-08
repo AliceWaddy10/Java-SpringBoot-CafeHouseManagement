@@ -1,0 +1,43 @@
+<!-- fragments/sidebar.html -->
+<div class="sidebar position-fixed top-0 start-0 text-white"
+     th:fragment="sidebar"
+     id="app-sidebar">
+  <div class="p-3">
+    <h4 class="text-center mb-4">☕ CafeHouse</h4>
+    <nav class="nav flex-column">
+      <a class="nav-link d-flex align-items-center" th:href="@{/admin/dashboard}">
+        <i class="fas fa-home me-2"></i> Dashboard
+      </a>
+      <a class="nav-link text-white mb-2 d-flex align-items-center" th:href="@{/user/list}" style="padding: 10px 15px; border-radius: 5px;">
+        <i class="fas fa-users me-2"></i> Users
+      </a>
+      <a class="nav-link d-flex align-items-center" th:href="@{/admin/menus}">
+        <i class="fas fa-coffee me-2"></i> Menu
+      </a>
+      <a class="nav-link d-flex align-items-center" th:href="@{/admin/orders/list}">
+        <i class="fas fa-clipboard-list me-2"></i> Orders
+      </a>
+      <a class="nav-link d-flex align-items-center" th:href="@{/tables/list}">
+        <i class="fas fa-table me-2"></i> Tables
+      </a>
+      <a class="nav-link d-flex align-items-center" th:href="@{/supplier/sup-list}">
+        <i class="fas fa-truck me-2"></i> Supplier List
+      </a>
+      <a class="nav-link d-flex align-items-center" th:href="@{/ingredient/ing-list}">
+        <i class="fas fa-carrot me-2"></i> Ingredients
+      </a>
+      <a class="nav-link d-flex align-items-center" th:href="@{/purchase/invoice-list}">
+        <i class="fas fa-file-invoice-dollar me-2"></i> Purchase Invoice
+      </a>
+      <a class="nav-link d-flex align-items-center" th:href="@{/categories}">
+        <i class="fas fa-tags me-2"></i> Categories
+      </a>
+      <a class="nav-link d-flex align-items-center" th:href="@{/payment/list}">
+        <i class="fas fa-credit-card me-2"></i> Payment
+      </a>
+      <a class="nav-link d-flex align-items-center" th:href="@{/admin/recentlyDelete}">
+        <i class="fas fa-trash-restore me-2"></i> Recently Delete
+      </a>
+    </nav>
+  </div>
+</div>

@@ -1,0 +1,61 @@
+/* ---- Shared layout var (keep in sync across pages) ---- */
+:root { --sidebar-width: 240px; }
+
+/* ---- Push page content right of the fixed sidebar ---- */
+body { padding-left: var(--sidebar-width); }
+
+/* Header fragment should be full-width since body is padded */
+
+/* ---- Fixed sidebar base ---- */
+
+.sidebar{
+  position: fixed;
+  top: 0; left: 0;
+  width: var(--sidebar-width);
+  height: 100dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  z-index: 1030;
+
+  /* CafeHouse gradient theme */
+  background: linear-gradient(to right, #4E3B31, #A65E2E); /* Dark roast → warm copper */
+  color: #fff;
+}
+
+/* ---- Link base + interactions ---- */
+.sidebar .nav-link{
+  color:#fff;
+  display:flex;
+  align-items:center;
+  margin-bottom:.5rem;
+  padding:10px 15px;
+  border-radius:5px;
+  font-size: 20px;
+}
+.sidebar .nav-link:hover {
+  background-color: #A67B5B !important; /* Café au lait - light brown */
+  transform: translateX(5px);
+  transition: all 0.3s ease;
+}
+
+.sidebar .nav-link.active { 
+  background: linear-gradient(to right, #9C6F44, #C69C6D) !important; /* Caramel to golden */
+}
+
+/* ---- Custom thin scrollbar ---- */
+.sidebar { scrollbar-width: thin; scrollbar-color: #6F4E37 transparent; }
+.sidebar::-webkit-scrollbar { width: 6px; }
+.sidebar::-webkit-scrollbar-track { background: transparent; }
+.sidebar::-webkit-scrollbar-thumb { background-color: #6F4E37; border-radius: 3px; }
+
+/* ---- Responsive collapse (≤992px) ---- */
+@media (max-width: 992px) {
+  /* Hide sidebar off-canvas by default */
+  #app-sidebar { transform: translateX(-100%); transition: transform .25s ease; }
+  /* When body has .sidebar-open (toggle this via JS), show it */
+  body.sidebar-open #app-sidebar { transform: translateX(0); }
+
+  /* Content should be full width */
+  body { padding-left: 0; }
+}

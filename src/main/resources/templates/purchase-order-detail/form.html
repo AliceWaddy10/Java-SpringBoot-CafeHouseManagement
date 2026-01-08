@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${formTitle}">Line Item</title>
+  
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  
+  <style>
+    :root {
+      --cafe-primary: #A65E2E;
+      --cafe-dark: #4E3B31;
+      --cafe-light: #C69C6D;
+    }
+
+    body {
+      background: #f8f9fa;
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      padding: 2rem 0;
+      min-height: 100vh;
+    }
+
+    .container-custom {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+    }
+
+    /* Page Header */
+    .page-header {
+      background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe-primary) 100%);
+      border-radius: 16px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 8px 24px rgba(166, 94, 46, 0.2);
+      color: white;
+      text-align: center;
+    }
+
+    .page-title {
+      font-size: 2rem;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+    }
+
+    /* Form Card */
+    .form-card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+    }
+
+    .form-card-header {
+      background: linear-gradient(to right, var(--cafe-dark), var(--cafe-primary));
+      padding: 1.25rem 2rem;
+      border-bottom: 3px solid var(--cafe-light);
+    }
+
+    .form-card-title {
+      color: white;
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .form-card-body {
+      padding: 2rem;
+    }
+
+    /* Form Groups */
+    .form-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .form-label {
+      font-weight: 600;
+      color: #495057;
+      margin-bottom: 0.5rem;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .form-label i {
+      color: var(--cafe-primary);
+    }
+
+    .required {
+      color: #dc3545;
+    }
+
+    .form-control {
+      border: 2px solid #e9ecef;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      transition: all 0.2s ease;
+      font-size: 1rem;
+    }
+
+    .form-control:focus {
+      border-color: var(--cafe-primary);
+      box-shadow: 0 0 0 0.2rem rgba(166, 94, 46, 0.15);
+    }
+
+    /* Form Actions */
+    .form-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding-top: 1.5rem;
+      border-top: 2px solid #f1f3f5;
+      margin-top: 1.5rem;
+    }
+
+    .btn-submit {
+      background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe-primary) 100%);
+      border: none;
+      color: white;
+      padding: 0.75rem 2rem;
+      font-weight: 600;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+      flex: 1;
+    }
+
+    .btn-submit:hover {
+      background: linear-gradient(135deg, #3d2f26 0%, #8b4e25 100%);
+      color: white;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(166, 94, 46, 0.3);
+    }
+
+    .btn-cancel {
+      background-color: #6c757d;
+      border: none;
+      color: white;
+      padding: 0.75rem 2rem;
+      font-weight: 600;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+      text-decoration: none;
+      text-align: center;
+      flex: 1;
+      display: inline-block;
+    }
+
+    .btn-cancel:hover {
+      background-color: #5a6268;
+      color: white;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3);
+    }
+
+    /* Section Divider */
+    .section-divider {
+      border-top: 2px solid #f1f3f5;
+      margin: 2rem 0;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--cafe-dark);
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .section-title i {
+      color: var(--cafe-primary);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      body {
+        padding: 1rem 0;
+      }
+
+      .container-custom {
+        padding: 0 1rem;
+      }
+
+      .page-header {
+        padding: 1.5rem;
+      }
+
+      .page-title {
+        font-size: 1.5rem;
+      }
+
+      .form-card-body {
+        padding: 1.5rem;
+      }
+
+      .form-actions {
+        flex-direction: column;
+      }
+
+      .btn-submit, .btn-cancel {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 576px) {
+      .page-title {
+        font-size: 1.25rem;
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container-custom">
+    <!-- Page Header -->
+    <div class="page-header">
+      <h1 class="page-title">
+        <i class="fas fa-file-invoice"></i>
+        <span th:text="${formTitle}">Line Item</span>
+      </h1>
+    </div>
+
+    <!-- Form Card -->
+    <div class="form-card">
+      <div class="form-card-header">
+        <h5 class="form-card-title">
+          <i class="fas fa-edit"></i>
+          Purchase Order Details
+        </h5>
+      </div>
+      <div class="form-card-body">
+        <form th:action="${detail.id} != null ? @{'/purchase-order-details/' + ${detail.id}} : @{/purchase-order-details}"
+              method="post" th:object="${detail}">
+          
+          <!-- Invoice & Supplier Section -->
+          <div class="section-title">
+            <i class="fas fa-file-invoice-dollar"></i>
+            Invoice & Supplier Information
+          </div>
+
+          <div class="row">
+            <div class="col-md-6">
+              <div class="form-group">
+                <label for="purchaseInvoiceId" class="form-label">
+                  <i class="fas fa-receipt"></i>
+                  Invoice ID <span class="required">*</span>
+                </label>
+                <input type="number" class="form-control" id="purchaseInvoiceId" 
+                       th:field="*{purchaseInvoiceId}" placeholder="Enter invoice ID" required>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group">
+                <label for="supplierId" class="form-label">
+                  <i class="fas fa-truck"></i>
+                  Supplier ID <span class="required">*</span>
+                </label>
+                <input type="number" class="form-control" id="supplierId" 
+                       th:field="*{supplierId}" placeholder="Enter supplier ID" required>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-divider"></div>
+
+          <!-- Item Details Section -->
+          <div class="section-title">
+            <i class="fas fa-box"></i>
+            Item Details
+          </div>
+
+          <div class="row">
+            <div class="col-md-6">
+              <div class="form-group">
+                <label for="ingredientId" class="form-label">
+                  <i class="fas fa-wheat-awn"></i>
+                  Ingredient ID <span class="required">*</span>
+                </label>
+                <input type="number" class="form-control" id="ingredientId" 
+                       th:field="*{ingredientId}" placeholder="Enter ingredient ID" required>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group">
+                <label for="unitId" class="form-label">
+                  <i class="fas fa-balance-scale"></i>
+                  Unit ID <span class="required">*</span>
+                </label>
+                <input type="number" class="form-control" id="unitId" 
+                       th:field="*{unitId}" placeholder="Enter unit ID" required>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-divider"></div>
+
+          <!-- Quantity & Pricing Section -->
+          <div class="section-title">
+            <i class="fas fa-calculator"></i>
+            Quantity & Pricing
+          </div>
+
+          <div class="row">
+            <div class="col-md-6">
+              <div class="form-group">
+                <label for="quantity" class="form-label">
+                  <i class="fas fa-boxes"></i>
+                  Quantity <span class="required">*</span>
+                </label>
+                <input type="number" class="form-control" id="quantity" 
+                       th:field="*{quantity}" min="1" placeholder="Enter quantity" required>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-group">
+                <label for="unitPrice" class="form-label">
+                  <i class="fas fa-money-bill-wave"></i>
+                  Unit Price (MMK) <span class="required">*</span>
+                </label>
+                <input type="number" class="form-control" id="unitPrice" 
+                       th:field="*{unitPrice}" min="0" placeholder="0.00" required>
+              </div>
+            </div>
+          </div>
+
+          <!-- Form Actions -->
+          <div class="form-actions">
+            <a th:href="@{/purchase-order-details}" class="btn btn-cancel">
+              <i class="fas fa-times me-2"></i>Cancel
+            </a>
+            <button type="submit" class="btn btn-submit">
+              <i class="fas fa-save me-2"></i>
+              <span th:text="${submitLabel}">Save</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

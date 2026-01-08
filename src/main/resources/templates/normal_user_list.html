@@ -1,0 +1,177 @@
+
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management | CafeHouse</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+
+    <style>
+        body { overflow-x: hidden; background-color: #f8f9fa; }
+        .content { padding: 30px; }
+        .table thead { background-color: #343a40; color: white; }
+        .btn-sm { padding: 5px 10px; }
+        /* UX: show not-allowed cursor for disabled controls */
+        input[disabled], .form-select[disabled] { cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+<!--Header and Sidebar -->
+<div th:replace="fragments/header :: header"></div>
+<div th:replace="fragments/sidebar :: sidebar"></div>
+
+<!-- Main Content -->
+<div class="main-content">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h3><i class="fas fa-users me-2"></i> User Management</h3>
+  </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            <!-- SEARCH BOX -->
+            <div class="row mb-3 align-items-center">
+                <div class="col-md-6">
+                    <label for="userSearch" class="form-label mb-1">
+                        <i class="fas fa-magnifying-glass me-1"></i> Search users
+                    </label>
+                    <div class="input-group">
+                        <input
+                            type="search"
+                            id="userSearch"
+                            class="form-control"
+                            placeholder="Search by name, email, staff ID, role, gender..."
+                            aria-label="Search users" />
+                        <button class="btn btn-outline-secondary" type="button" id="clearSearch" title="Clear">
+                            <i class="fas fa-xmark"></i>
+                        </button>
+                    </div>
+                    <div class="form-text">Case-insensitive client-side filter.</div>
+                </div>
+            </div>
+
+            <table id="userTable" class="table table-bordered table-hover align-middle">
+                <thead class="text-center">
+                    <tr>
+                        <th>ID</th>
+                        <th>Staff ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Gender</th>
+                        <th>Role</th>
+                        <th>Created At</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- DATA ROWS (tagged for JS) -->
+                    <tr th:each="user , n: ${users}" data-user-row>
+                        <td th:text="${n.count}"></td>
+                        <td th:text="${user.staffId}"></td>
+                        <td th:text="${user.name}"></td>
+                        <td th:text="${user.email}"></td>
+                        <td th:text="${user.gender}"></td>
+                        <td>
+                        <span th:if="${user.role == 1}">Super Admin</span>
+                        <span th:if="${user.role == 2}">Cashier</span>
+                        <span th:if="${user.role == 3}">Admin</span>
+                    	</td>
+                       	<td th:text="${#dates.format(user.createdAt, 'dd-MM-yyyy h:mma')}"></td>
+                    	<td>
+                        <span th:text="${user.isDelete == 0 ? 'Active' : 'Inactive'}"></span>
+                    	</td>
+                    <td class="no-access">View Only</td>
+                </tr>
+
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  (() => {
+    // Bootstrap form validation
+    const forms = document.querySelectorAll('.needs-validation');
+    Array.from(forms).forEach(form => {
+      form.addEventListener('submit', event => {
+        if (!form.checkValidity()) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+        form.classList.add('was-validated');
+      }, false);
+    });
+
+    // Reset form when modal closes & remove validation classes
+    const addUserModal = document.getElementById('addUserModal');
+    addUserModal?.addEventListener('hidden.bs.modal', () => {
+      const form = addUserModal.querySelector('form');
+      if (form) {
+        form.reset();
+        form.classList.remove('was-validated');
+      }
+    });
+
+    // Autofocus the Name field when modal opens
+    addUserModal?.addEventListener('shown.bs.modal', () => {
+      document.getElementById('name')?.focus();
+    });
+
+    // === Users table search/filter ===
+    const searchInput = document.getElementById('userSearch');
+    const clearBtn = document.getElementById('clearSearch');
+    const table = document.getElementById('userTable');
+    const tbody = table?.querySelector('tbody');
+    const noMatchesRow = document.getElementById('noMatchesRow');
+
+    if (tbody) {
+      // simple debounce
+      const debounce = (fn, delay = 150) => {
+        let t; return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), delay); };
+      };
+      const norm = s => (s || '').toString().toLowerCase().trim();
+
+      const dataRows = () => Array.from(tbody.querySelectorAll('tr[data-user-row]'));
+
+      const filterRows = () => {
+        const q = norm(searchInput?.value || '');
+        let visible = 0;
+
+        for (const tr of dataRows()) {
+          const text = norm(tr.innerText);
+          const match = !q || text.includes(q);
+          tr.hidden = !match;
+          if (match) visible++;
+        }
+
+        if (noMatchesRow) {
+          noMatchesRow.hidden = !(q && visible === 0 && dataRows().length > 0);
+        }
+      };
+
+      const run = debounce(filterRows, 120);
+
+      searchInput?.addEventListener('input', run);
+      clearBtn?.addEventListener('click', () => {
+        if (!searchInput) return;
+        searchInput.value = '';
+        filterRows();
+        searchInput.focus();
+      });
+
+      // Initial pass (handles bfcache/back button)
+      filterRows();
+    }
+    // === END search/filter ===
+  })();
+</script>
+</body>
+</html>

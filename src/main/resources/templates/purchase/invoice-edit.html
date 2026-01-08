@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Purchase Invoice</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+  <style>
+    :root{ --sidebar-width:250px; --header-height:64px; }
+    html,body{ overflow-x:hidden; overflow-y:auto; background:#f8f9fa; }
+    #app-header{ position:fixed!important; top:0; left:var(--sidebar-width); right:0; height:var(--header-height);
+      background:#fff; z-index:1040; display:flex; align-items:center; padding:0 1rem; box-shadow:0 2px 8px rgba(0,0,0,.05); }
+    @media (max-width:992px){ #app-header{ left:0; } }
+    .main-content{ padding:20px; padding-top:calc(var(--header-height) + 16px); min-height:100vh; }
+    @media (max-width:992px){ .main-content{ padding:16px; padding-top:calc(var(--header-height) + 12px);} }
+    .card{ border-radius:12px; box-shadow:0 5px 15px rgba(0,0,0,.06); }
+    .card-header{ background:#fff; }
+    .order-details-scroll{ max-height:none; overflow:visible; border:0; border-radius:0; }
+    #orderDetailsTable{ width:100%; margin-bottom:0; table-layout:fixed; border-collapse:separate; border-spacing:0; }
+    #orderDetailsTable th,#orderDetailsTable td{ vertical-align:middle; white-space:normal; overflow:visible; text-overflow:clip; }
+    .is-invalid + .invalid-feedback{ display:block; }
+  </style>
+</head>
+<body>
+  <div th:replace="fragments/header :: header"></div>
+  <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+  <div class="main-content container-fluid invoice-edit">
+    <div class="row">
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <h4 class="card-title mb-0">
+              <i class="fas fa-edit me-2"></i>
+              Edit Purchase Invoice #<span th:text="${invoice.id}">0</span>
+            </h4>
+            <a th:href="@{/purchase/invoice-list}" class="btn btn-outline-secondary btn-sm">
+              <i class="fas fa-arrow-left me-2"></i> Back to List
+            </a>
+          </div>
+
+          <div class="card-body">
+            <div th:if="${success}" class="alert alert-success alert-dismissible fade show">
+              <span th:text="${success}"></span>
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+              <span th:text="${error}"></span>
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+
+            <form th:action="@{/purchase/invoice-update/{id}(id=${invoice.id})}" th:object="${invoice}" method="post" id="invoiceForm" novalidate>
+              <div class="row mb-4">
+                <div class="col-md-4">
+                  <label for="invoiceNo" class="form-label">Invoice No.</label>
+                  <input type="text" class="form-control" id="invoiceNo" th:field="*{invoiceNo}" required>
+                  <div class="invalid-feedback">Invoice No is required.</div>
+                </div>
+                <div class="col-md-4">
+                  <label for="date" class="form-label">Invoice Date</label>
+                  <input type="datetime-local" class="form-control" id="date" th:field="*{date}" required>
+                  <div class="invalid-feedback">Invoice date is required.</div>
+                </div>
+                <div class="col-md-4">
+                  <label for="totalAmount" class="form-label">Total Amount (MMK)</label>
+                  <input type="number" class="form-control" id="totalAmount" th:field="*{totalAmount}" step="0.01" readonly>
+                </div>
+              </div>
+
+              <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                  <h5 class="mb-0">Purchase Order Details</h5>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="addNewRow()">
+                    <i class="fas fa-plus"></i> Add Item
+                  </button>
+                </div>
+                <div class="card-body">
+                  <div class="order-details-scroll">
+                    <table class="table table-bordered" id="orderDetailsTable">
+                      <thead class="table-dark">
+                        <tr>
+                          <th style="width:24%">Ingredient</th>
+                          <th style="width:16%">Quantity</th>
+                          <th style="width:10%">Unit</th>
+                          <th style="width:16%">Unit Price</th>
+                          <th style="width:20%">Supplier</th>
+                          <th style="width:14%">Total</th>
+                          <th style="width:10%">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody id="orderDetailsBody"></tbody>
+                      <tfoot>
+                        <tr class="table-info">
+                          <td colspan="4"><strong>Grand Total:</strong></td>
+                          <td><strong><span id="grandTotal">0.00</span></strong></td>
+                          <td></td>
+                          <td></td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row">
+                <div class="col-12">
+                  <button type="submit" class="btn btn-success me-2">
+                    <i class="fas fa-save"></i> Update Invoice
+                  </button>
+                  <a th:href="@{/purchase/invoice-list}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to List
+                  </a>
+                </div>
+              </div>
+            </form>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Update confirm modal -->
+  <div class="modal fade" id="updateConfirmModal" tabindex="-1" aria-labelledby="updateConfirmLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header bg-warning">
+          <h5 class="modal-title" id="updateConfirmLabel"><i class="fas fa-circle-question me-2"></i>Confirm Update</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-1">Are you sure you want to update this invoice?</p>
+          <ul class="mb-0 small text-muted">
+            <li>Existing stock adjustments for old items will be reversed.</li>
+            <li>New quantities will be applied to stock.</li>
+          </ul>
+        </div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><i class="fas fa-times me-1"></i>Cancel</button>
+          <button type="button" class="btn btn-success" id="confirmUpdateBtn"><i class="fas fa-check me-1"></i>Yes, Update</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script th:inline="javascript">
+  /*<![CDATA[*/
+  const ingredients = /*[[${ingredients}]]*/ [] || [];     // must contain stock_qty
+  const suppliers   = /*[[${suppliers}]]*/ [] || [];
+  const existingOrderDetails = /*[[${orderDetails}]]*/ [] || [];
+
+  let rowCounter = 0;
+
+  function nf(n){ return new Intl.NumberFormat('en-US').format(n); }
+
+  function markInvalid(el, cond){ if(!el) return; el.classList.toggle('is-invalid', !!cond); }
+
+  // ---- NEW: stock label updater (like create page) ----
+  function updateStockInfo(id){
+    const row = document.getElementById(`row_${id}`);
+    if(!row) return;
+    const sel = row.querySelector('.ingredient-select');
+    const info = row.querySelector(`#stockInfo_${id}`);
+    if(!sel || !info) return;
+
+    const opt = sel.options[sel.selectedIndex];
+    const stock = Number(opt?.getAttribute('data-stock') || 0);
+    if(!sel.value){ info.textContent=''; info.className='text-muted'; return; }
+
+    info.textContent = `Current Stock: ${nf(stock)} units`;
+    if (stock > 10) info.className = 'text-success';
+    else if (stock > 0) info.className = 'text-warning';
+    else info.className = 'text-danger';
+  }
+
+  function addNewRow(existing){
+    const tbody = document.getElementById('orderDetailsBody');
+    const r = rowCounter++;
+    const selIng  = existing ? existing.ingredientId : '';
+    const selSupp = existing ? existing.supplierId   : '';
+    const qty     = existing ? existing.quantity     : '';
+    const price   = existing ? existing.unitPrice    : '';
+
+    const tr = document.createElement('tr');
+    tr.id = `row_${r}`;
+    tr.innerHTML = `
+      <td>
+        <select class="form-select ingredient-select" name="ingredientIds" required
+                onchange="updateStockInfo(${r}); calculateRowTotal(${r})">
+          <option value="">Select Ingredient</option>
+          ${ingredients.map(x =>
+            `<option value="${x.id}" data-stock="${x.stock_qty || 0}" ${Number(x.id)===Number(selIng)?'selected':''}>
+               ${x.name} (Stock: ${nf(x.stock_qty || 0)})
+             </option>`
+          ).join('')}
+        </select>
+        <small class="text-muted" id="stockInfo_${r}"></small>
+        <div class="invalid-feedback">Choose an ingredient.</div>
+      </td>
+      <td>
+        <input type="number" class="form-control quantity-input" name="quantities" min="1" required value="${qty}"
+               onchange="calculateRowTotal(${r})" onkeyup="calculateRowTotal(${r})">
+        <div class="invalid-feedback">Quantity must be at least 1</div>
+      </td>
+      <td><span class="badge bg-secondary">pc</span></td>
+      <td>
+        <input type="number" class="form-control unitPrice-input" name="unitPrices" min="0" step="0.01" required value="${price}"
+               onchange="calculateRowTotal(${r})" onkeyup="calculateRowTotal(${r})">
+        <div class="invalid-feedback">Unit price cannot be negative.</div>
+      </td>
+      <td>
+        <select class="form-select supplier-select" name="supplierIds" required>
+          <option value="">Select Supplier</option>
+          ${suppliers.map(x =>
+            `<option value="${x.id}" ${Number(x.id)===Number(selSupp)?'selected':''}>${x.name}</option>`
+          ).join('')}
+        </select>
+        <div class="invalid-feedback">Choose a supplier.</div>
+      </td>
+      <td><span class="row-total" id="rowTotal_${r}">0.00</span></td>
+      <td>
+        <button type="button" class="btn btn-danger btn-sm" onclick="removeRow(${r})">
+          <i class="fas fa-trash"></i>
+        </button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+
+    // initialize row totals + stock label
+    updateStockInfo(r);
+    calculateRowTotal(r);
+  }
+
+  function removeRow(id){
+    const el = document.getElementById(`row_${id}`);
+    if (el){ el.remove(); calculateGrandTotal(); }
+  }
+
+  function calculateRowTotal(id){
+    const row = document.getElementById(`row_${id}`);
+    const qtyEl = row.querySelector('.quantity-input');
+    const priceEl = row.querySelector('.unitPrice-input');
+    const qty = parseFloat(qtyEl.value) || 0;
+    const price = parseFloat(priceEl.value) || 0;
+    const total = qty * price;
+    row.querySelector(`#rowTotal_${id}`).textContent = total.toFixed(2);
+    calculateGrandTotal();
+    markInvalid(qtyEl, qty <= 0);
+    markInvalid(priceEl, price < 0);
+  }
+
+  function calculateGrandTotal(){
+    let g = 0;
+    document.querySelectorAll('.row-total').forEach(s => g += parseFloat(s.textContent) || 0);
+    document.getElementById('grandTotal').textContent = g.toFixed(2);
+    document.getElementById('totalAmount').value = g.toFixed(2);
+  }
+
+  // Initialize rows (preload from server on edit)
+  document.addEventListener('DOMContentLoaded', function(){
+    if (Array.isArray(existingOrderDetails) && existingOrderDetails.length){
+      existingOrderDetails.forEach(d => addNewRow(d));
+    } else {
+      addNewRow();
+    }
+  });
+
+  // Client validation + confirm modal submit
+  function validateFormClient(){
+    let ok = true;
+    const invInput = document.getElementById('invoiceNo');
+    markInvalid(invInput, !invInput.value.trim()); if (!invInput.value.trim()) ok = false;
+    const dateInput = document.getElementById('date');
+    markInvalid(dateInput, !dateInput.value); if (!dateInput.value) ok = false;
+
+    document.querySelectorAll('#orderDetailsBody tr').forEach(tr=>{
+      const ing   = tr.querySelector('.ingredient-select');
+      const qty   = tr.querySelector('.quantity-input');
+      const price = tr.querySelector('.unitPrice-input');
+      const supp  = tr.querySelector('.supplier-select');
+      markInvalid(ing, !ing.value);
+      markInvalid(supp, !supp.value);
+      markInvalid(qty, (parseFloat(qty.value)||0) <= 0);
+      markInvalid(price, (parseFloat(price.value)||0) < 0);
+      if (!ing.value || !supp.value || (parseFloat(qty.value)||0) <= 0 || (parseFloat(price.value)||0) < 0) ok = false;
+    });
+    return ok;
+  }
+
+  const form = document.getElementById('invoiceForm');
+  const confirmModalEl = document.getElementById('updateConfirmModal');
+  const confirmModal = new bootstrap.Modal(confirmModalEl);
+  const confirmBtn = document.getElementById('confirmUpdateBtn');
+  let pendingSubmit = false;
+
+  form.addEventListener('submit', function(e){
+    if (pendingSubmit) return;
+    e.preventDefault();
+    if (!validateFormClient()){
+      const warn = document.createElement('div');
+      warn.className = 'alert alert-warning alert-dismissible fade show';
+      warn.innerHTML = '<strong>Check the form:</strong> please fix highlighted fields.'
+        + '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+      form.prepend(warn);
+      setTimeout(()=>{ try{ bootstrap.Alert.getOrCreateInstance(warn).close(); }catch(_){ warn.remove(); } }, 4000);
+      return;
+    }
+    confirmModal.show();
+  });
+
+  confirmBtn.addEventListener('click', function(){
+    confirmBtn.disabled = true;
+    confirmBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Updating...';
+    pendingSubmit = true;
+    form.submit();
+  });
+  /*]]>*/
+  </script>
+</body>
+</html>

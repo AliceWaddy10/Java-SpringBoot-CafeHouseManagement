@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menu Management - CafeHouse</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+
+    <style>
+        :root { --sidebar-width: 250px; --header-height: 64px; --cafe-primary: #A65E2E; --cafe-dark: #4E3B31; --cafe-light: #C69C6D; }
+        html, body { background: #f8f9fa; font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; overflow-y: auto; }
+        .main-content { padding: 2rem 1.5rem 3rem; padding-top: calc(var(--header-height) + 2rem); min-height: 100vh; }
+        @media (max-width: 992px){ .main-content{ margin-left:0; padding:1.5rem 1rem 2rem; padding-top:calc(var(--header-height) + 1.5rem);} }
+
+        /* Page Header */
+        .page-header{ background:linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe-primary) 100%); border-radius:16px; padding:2rem; margin-bottom:2rem; box-shadow:0 8px 24px rgba(166,94,46,.2); color:#fff; }
+        .page-title{ font-size:2rem; font-weight:700; margin:0; display:flex; align-items:center; gap:1rem; }
+        .page-subtitle{ margin:.75rem 0 0 0; opacity:.9; font-size:1rem; }
+        .btn-add-menu{ background:rgba(255,255,255,.2); border:2px solid rgba(255,255,255,.5); color:#fff; padding:.625rem 1.5rem; font-weight:600; border-radius:8px; transition:.2s; text-decoration:none; }
+        .btn-add-menu:hover{ background:rgba(255,255,255,.3); border-color:rgba(255,255,255,.8); color:#fff; transform:translateY(-2px); box-shadow:0 4px 12px rgba(255,255,255,.2); }
+
+        /* Alerts */
+        .auto-hide-alert{ border-radius:12px; border:none; box-shadow:0 4px 12px rgba(0,0,0,.1); padding:1rem 1.25rem; margin-bottom:1.5rem; animation:slideInDown .5s ease-out; border-left:4px solid; }
+        .auto-hide-alert.alert-success{ background:linear-gradient(135deg,#d1f4e0 0%,#a7f3d0 100%); border-left-color:#198754; color:#065f46; }
+        .auto-hide-alert.alert-danger{ background:linear-gradient(135deg,#ffe0e0 0%,#ffcccc 100%); border-left-color:#dc3545; color:#721c24; }
+        @keyframes slideInDown{ from{ transform:translateY(-20px); opacity:0;} to{ transform:translateY(0); opacity:1;} }
+        .fade-out-alert{ animation:fadeOutUp .5s ease-out forwards; }
+        @keyframes fadeOutUp{ from{ transform:translateY(0); opacity:1;} to{ transform:translateY(-20px); opacity:0;} }
+
+        /* Table Card */
+        .table-card{ background:#fff; border-radius:12px; box-shadow:0 2px 12px rgba(0,0,0,.08); overflow:hidden; border:none; }
+        .table-card-header{ background:linear-gradient(to right, var(--cafe-dark), var(--cafe-primary)); padding:1.25rem 1.5rem; border-bottom:3px solid var(--cafe-light); }
+        .table-card-title{ color:#fff; font-size:1.25rem; font-weight:600; margin:0; display:flex; align-items:center; gap:.5rem; }
+        .table-card-body{ padding:1.5rem; }
+
+        /* DataTables */
+        .dataTables_filter input{ border:2px solid #e9ecef; border-radius:8px; padding:.5rem 1rem; margin-left:.5rem; transition:border-color .2s; }
+        .dataTables_filter input:focus{ border-color:var(--cafe-primary); outline:none; box-shadow:0 0 0 .2rem rgba(166,94,46,.15); }
+        .dataTables_length select{ border:2px solid #e9ecef; border-radius:8px; padding:.5rem; margin:0 .5rem; }
+
+        /* Table */
+        .table-custom{ margin-bottom:0!important; }
+        .table-custom thead th{ background:linear-gradient(to right, var(--cafe-dark), var(--cafe-primary)); color:#fff; font-weight:600; text-transform:uppercase; font-size:.8rem; letter-spacing:.5px; padding:1rem; border:none; white-space:nowrap; }
+        .table-custom tbody td{ padding:1rem; vertical-align:middle; border-color:#f1f3f5; }
+        .table-custom tbody tr{ transition:background-color .15s ease; }
+        .table-custom tbody tr:hover{ background:#f8f9fa; }
+
+        /* Menu Photo */
+        .menu-photo{ width:80px; height:80px; object-fit:cover; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,.1); border:2px solid #f1f3f5; }
+        .menu-photo-placeholder{ width:80px; height:80px; background:linear-gradient(135deg,#f8f9fa 0%,#e9ecef 100%); border-radius:12px; display:flex; align-items:center; justify-content:center; border:2px solid #dee2e6; color:#adb5bd; font-size:1.5rem; }
+        .menu-name{ font-weight:600; color:#212529; font-size:1rem; }
+
+        .price-mmk{ font-weight:700; color:var(--cafe-primary); font-size:1.05rem; }
+
+        /* Category badges */
+        .category-badge{ padding:.4rem .85rem; border-radius:20px; font-size:.8rem; font-weight:600; letter-spacing:.3px; color:#fff; }
+        .category-color-1{ background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); }
+        .category-color-2{ background:linear-gradient(135deg,#f093fb 0%,#f5576c 100%); }
+        .category-color-3{ background:linear-gradient(135deg,#4facfe 0%,#00f2fe 100%); }
+        .category-color-4{ background:linear-gradient(135deg,#43e97b 0%,#38f9d7 100%); }
+        .category-color-5{ background:linear-gradient(135deg,#fa709a 0%,#fee140 100%); }
+        .category-color-6{ background:linear-gradient(135deg,#30cfd0 0%,#330867 100%); }
+        .category-color-7{ background:linear-gradient(135deg,#a8edea 0%,#fed6e3 100%); }
+        .category-color-8{ background:linear-gradient(135deg,#ff9a9e 0%,#fecfef 100%); }
+        .category-color-9{ background:linear-gradient(135deg,#ffecd2 0%,#fcb69f 100%); }
+        .category-color-10{ background:linear-gradient(135deg,#ff6e7f 0%,#bfe9ff 100%); }
+        .category-color-11{ background:linear-gradient(135deg,#e0c3fc 0%,#8ec5fc 100%); }
+        .category-color-12{ background:linear-gradient(135deg,#f8ceec 0%,#a88beb 100%); }
+        .category-default{ background:linear-gradient(135deg,#6c757d 0%,#495057 100%); }
+
+        /* Ingredients */
+        .ingredients-list{ max-width:300px; }
+        .ingredient-badge{ background:linear-gradient(135deg,#f8f9fa 0%,#e9ecef 100%); color:#495057; padding:.35rem .75rem; border-radius:6px; font-size:.75rem; font-weight:500; margin:2px; display:inline-block; border:1px solid #dee2e6; }
+
+        /* Action buttons */
+        .btn-action-edit{ background:linear-gradient(135deg,#ffc107 0%,#ff9800 100%); border:none; color:#000; padding:.5rem 1rem; border-radius:6px; font-weight:500; font-size:.875rem; transition:.2s; text-decoration:none; }
+        .btn-action-edit:hover{ background:linear-gradient(135deg,#ffb300 0%,#f57c00 100%); transform:translateY(-1px); box-shadow:0 4px 12px rgba(255,193,7,.3); color:#000; }
+        .btn-action-delete{ background:linear-gradient(135deg,#dc3545 0%,#c82333 100%); border:none; color:#fff; padding:.5rem 1rem; border-radius:6px; font-weight:500; font-size:.875rem; transition:.2s; }
+        .btn-action-delete:hover{ background:linear-gradient(135deg,#bd2130 0%,#a71d2a 100%); transform:translateY(-1px); box-shadow:0 4px 12px rgba(220,53,69,.3); color:#fff; }
+
+        .highlight{ background:linear-gradient(135deg,#fff3cd 0%,#ffe69c 100%); padding:.1rem .25rem; border-radius:3px; }
+
+        .empty-state{ padding:3rem 1rem; text-align:center; color:#6c757d; }
+        .empty-state-icon{ font-size:3rem; color:#dee2e6; margin-bottom:1rem; }
+        .empty-state-text{ font-size:1.1rem; font-weight:500; }
+
+        .dataTables_wrapper .dataTables_paginate .paginate_button{ padding:.5rem .85rem; margin:0 2px; border-radius:6px; border:1px solid #dee2e6; }
+        .dataTables_wrapper .dataTables_paginate .paginate_button.current{ background:linear-gradient(135deg,var(--cafe-dark) 0%,var(--cafe-primary) 100%); color:#fff!important; border-color:var(--cafe-primary); }
+        .dataTables_wrapper .dataTables_paginate .paginate_button:hover{ background-color:var(--cafe-light); color:#fff!important; border-color:var(--cafe-primary); }
+
+        @media (max-width: 992px){ .page-header{ padding:1.5rem; } .page-title{ font-size:1.5rem; } }
+        @media (max-width: 768px){ .table-custom{ font-size:.875rem; } .table-custom thead th, .table-custom tbody td{ padding:.75rem .5rem; } .menu-photo, .menu-photo-placeholder{ width:60px; height:60px; } }
+        @media (max-width: 576px){ .page-title{ font-size:1.25rem; flex-direction:column; align-items:flex-start; } .btn-add-menu{ width:100%; margin-top:1rem; } .btn-group{ flex-direction:column; width:100%; } .btn-group .btn{ width:100%; margin-bottom:.25rem; } }
+    </style>
+</head>
+<body>
+    <!-- Header and Sidebar -->
+    <div th:replace="fragments/header :: header"></div>
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <div class="main-content">
+        <!-- Page Header -->
+        <div class="page-header">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <h2 class="page-title"><i class="fas fa-utensils"></i> Menu Management</h2>
+                    <p class="page-subtitle">Manage your restaurant menu items and recipes</p>
+                </div>
+                <a th:href="@{/admin/menus/add}" class="btn btn-add-menu">
+                    <i class="fa fa-plus me-2"></i>Add New Menu
+                </a>
+            </div>
+        </div>
+
+        <!-- Auto-hide Success/Error Messages -->
+        <div th:if="${successMsg}" class="alert alert-success auto-hide-alert alert-dismissible fade show" role="alert" id="successAlert">
+            <i class="fas fa-check-circle me-2"></i>
+            <span th:text="${successMsg}"></span>
+            <button type="button" class="btn-close" onclick="hideAlert('successAlert')"></button>
+        </div>
+        <div th:if="${errorMsg}" class="alert alert-danger auto-hide-alert alert-dismissible fade show" role="alert" id="errorAlert">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <span th:text="${errorMsg}"></span>
+            <button type="button" class="btn-close" onclick="hideAlert('errorAlert')"></button>
+        </div>
+
+        <!-- Menu Table Card -->
+        <div class="card table-card">
+            <div class="table-card-header">
+                <h5 class="table-card-title"><i class="fas fa-list me-2"></i>All Menu Items</h5>
+            </div>
+            <div class="table-card-body">
+                <div th:if="${menus.empty}">
+                    <div class="empty-state">
+                        <div class="empty-state-icon"><i class="fas fa-utensils"></i></div>
+                        <p class="empty-state-text">No menus found</p>
+                        <p class="text-muted mb-0">Click "Add New Menu" to create your first menu item</p>
+                    </div>
+                </div>
+
+                <div th:unless="${menus.empty}" class="table-responsive">
+                    <table id="menusTable" class="table table-custom table-hover">
+                        <thead>
+                            <tr>
+                                <th>Photo</th>
+                                <th>Menu Name</th>
+                                <th>Price</th>
+                                <th>Category</th>
+                                <th>Ingredients</th>
+                                <th style="width:150px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="menu : ${menus}">
+                                <td>
+                                    <img th:if="${menu.photo}" th:src="@{${menu.photo}}" class="menu-photo" alt="Menu photo">
+                                    <div th:unless="${menu.photo}" class="menu-photo-placeholder">
+                                        <i class="fas fa-utensils"></i>
+                                    </div>
+                                </td>
+                                <td><span class="menu-name" th:text="${menu.name}">Menu Name</span></td>
+                                <td><span class="price-mmk" th:text="${#numbers.formatDecimal(menu.price, 0, 'COMMA', 0, 'POINT')} + ' MMK'">0 MMK</span></td>
+                                <td>
+                                    <span th:if="${menu.category}" class="category-badge category-default"
+                                          th:data-category="${@menuRepo.getCategoryName(menu.category)}"
+                                          th:text="${@menuRepo.getCategoryName(menu.category)}">Category</span>
+                                    <span th:unless="${menu.category}" class="text-muted">No category</span>
+                                </td>
+                                <td class="ingredients-list">
+                                    <div th:each="ingredient : ${@menuHasIngredientRepository.findIngredientsWithNamesByMenuId(menu.id)}">
+                                        <span class="ingredient-badge" th:text="${ingredient.ingredientName}">Ingredient</span>
+                                    </div>
+                                    <span th:if="${@menuHasIngredientRepository.findIngredientsWithNamesByMenuId(menu.id).empty}" class="text-muted">No ingredients</span>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a th:href="@{/admin/menus/edit/{id}(id=${menu.id})}" 
+                                           class="btn btn-action-edit"
+                                           onclick="return confirmEdit(event, '[[${menu.name}]]', '[[${#numbers.formatDecimal(menu.price, 1, 2)}]]', '[[${menu.stock_qty}]]')">
+                                            <i class="fa fa-edit me-1"></i> Edit
+                                        </a>
+                                        <!-- Delete uses POST form; no native confirm -->
+                                        <form th:action="@{/admin/menus/delete/{id}(id=${menu.id})}" method="post" style="display:inline">
+                                            <button type="submit" class="btn btn-action-delete btn-delete">
+                                                <i class="fa fa-trash me-1"></i> Delete
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Delete Modal (custom, no browser-origin header) -->
+    <div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header" style="background:linear-gradient(135deg,#4E3B31 0%,#A65E2E 100%); color:#fff;">
+            <h5 class="modal-title"><i class="fas fa-trash me-2"></i>Delete Menu</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            Are you sure you want to delete this menu?
+          </div>
+          <div class="modal-footer" style="background:#f8f9fa;">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="button" id="confirmDeleteBtn" class="btn btn-action-delete">
+              <i class="fas fa-trash me-1"></i> Delete
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+    <script>
+    // Auto-hide alert functionality
+    function hideAlert(alertId){ const el=document.getElementById(alertId); if(el){ el.classList.add('fade-out-alert'); setTimeout(()=>el.remove(),500); } }
+    document.addEventListener('DOMContentLoaded', function(){
+        const s=document.getElementById('successAlert'); if(s){ setTimeout(()=>hideAlert('successAlert'),5000); }
+        const e=document.getElementById('errorAlert'); if(e){ setTimeout(()=>hideAlert('errorAlert'),5000); }
+    });
+
+    $(document).ready(function () {
+        function assignCategoryColors(){
+            const categoryColors = {}; let idx = 1;
+            $('.category-badge').each(function(){
+                const name = $(this).data('category') || $(this).text();
+                if(name && name !== 'No category' && !categoryColors[name]){ categoryColors[name] = idx; idx = (idx % 12) + 1; }
+            });
+            $('.category-badge').each(function(){
+                const name = $(this).data('category') || $(this).text();
+                if(name && name !== 'No category'){
+                    const cls = 'category-color-' + categoryColors[name];
+                    $(this).removeClass('category-default category-color-1 category-color-2 category-color-3 category-color-4 category-color-5 category-color-6 category-color-7 category-color-8 category-color-9 category-color-10 category-color-11 category-color-12');
+                    $(this).addClass(cls);
+                }
+            });
+        }
+
+        const dt = $('#menusTable').DataTable({
+            paging:true, searching:true, ordering:true, info:true,
+            lengthMenu:[5,10,25,50], pageLength:10,
+            columnDefs:[{ orderable:false, targets:[0,4,5] }],
+            language:{ search:"🔍 Search:", lengthMenu:"Show _MENU_ entries", info:"Showing _START_ to _END_ of _TOTAL_ menus", paginate:{ first:"First", last:"Last", next:"→", previous:"←" }, zeroRecords:"No matching menus found" },
+            initComplete: assignCategoryColors
+        });
+
+        $('#menusTable').on('draw.dt', function(){ setTimeout(assignCategoryColors, 100); });
+        $('#menusTable').on('search.dt', function(){
+            const body = $('#menusTable tbody'); body.find('td').removeClass('highlight');
+            const term = dt.search().toLowerCase(); if(!term) return;
+            body.find('tr:visible td').each(function(){ if($(this).text().toLowerCase().includes(term)) $(this).addClass('highlight'); });
+        });
+    });
+
+    // Custom delete confirmation (replaces native confirm)
+    (function(){
+        const modalEl = document.getElementById('confirmDeleteModal');
+        const confirmBtn = document.getElementById('confirmDeleteBtn');
+        const bsModal = new bootstrap.Modal(modalEl);
+        let formToSubmit = null;
+
+        // Intercept all delete buttons
+        document.addEventListener('click', function(e){
+            const btn = e.target.closest('.btn-delete');
+            if(!btn) return;
+            e.preventDefault();
+            // The delete button lives inside its POST form; remember that form
+            formToSubmit = btn.closest('form');
+            bsModal.show();
+        });
+
+        // On confirm, submit the stored form
+        confirmBtn.addEventListener('click', function(){
+            if(formToSubmit){ formToSubmit.submit(); formToSubmit = null; }
+        });
+    })();
+    </script>
+</body>
+</html>

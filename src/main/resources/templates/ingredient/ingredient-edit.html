@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+<meta charset="ISO-8859-1">
+<title>Insert title here</title>
+</head>
+<body>
+
+	<h3>Ingredient Edit</h3>
+
+	<form th:action="@{/ingredient/ing-update}" method="post" th:object="${ingObj}">
+		<input type="hidden" th:field="*{id}">
+		<label>Stock Name</label>
+		<input type="text" th:field="*{name}"><br>
+		
+		<input type="submit" value="Update">
+		
+	</form>
+</body>
+</html>

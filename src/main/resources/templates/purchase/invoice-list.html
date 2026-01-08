@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Purchase Invoices</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+<link rel="stylesheet" th:href="@{/css/sidebar.css}">
+
+<style>
+  :root {
+    --sidebar-width: 250px;
+    --header-height: 64px;
+    --cafe-primary: #A65E2E;
+    --cafe-dark: #4E3B31;
+    --cafe-light: #C69C6D;
+  }
+
+  html, body {
+    width: 100%;
+    min-height: 100%;
+    overflow-x: hidden;
+    background: #f8f9fa;
+    font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  /* Fixed header */
+  #app-header {
+    position: fixed !important;
+    top: 0;
+    left: var(--sidebar-width);
+    right: 0;
+    height: var(--header-height);
+    z-index: 1040;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    padding-inline: 1rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .05);
+  }
+
+  #content {
+    padding: 2rem 1.5rem 3rem;
+    min-height: 100vh;
+    padding-top: calc(var(--header-height) + 2rem);
+  }
+
+  .container-980 { max-width: 1400px; margin: 0 auto; }
+
+  @media (max-width: 992px) {
+    #app-header { left: 0; }
+    #content { padding: 1.5rem 1rem 2rem; padding-top: calc(var(--header-height) + 1.5rem); }
+  }
+
+  /* Page Header */
+  .invoice-header {
+    background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe-primary) 100%);
+    color: #fff;
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 8px 24px rgba(166, 94, 46, 0.2);
+  }
+  .invoice-header h3 { font-size: 2rem; font-weight: 700; margin-bottom: .5rem; }
+  .btn-create-invoice {
+    background: rgba(255,255,255,.2);
+    border: 2px solid rgba(255,255,255,.5);
+    color: #fff;
+    padding: .625rem 1.5rem;
+    font-weight: 600; border-radius: 8px; transition: .2s;
+    text-decoration: none;
+  }
+  .btn-create-invoice:hover {
+    background: rgba(255,255,255,.3);
+    border-color: rgba(255,255,255,.8);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(255,255,255,.2);
+  }
+
+  /* Card + Table */
+  .card-custom { border: none; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.08); overflow: hidden; }
+  .card-header { background: #fff; border-bottom: 2px solid #f1f3f5; padding: 1.5rem; }
+  .card-title { font-weight: 700; color: var(--cafe-dark); margin: 0; }
+  .card-body { padding: 1.5rem; }
+
+  .table-custom { table-layout: fixed; border-radius: 10px; overflow: hidden; margin-bottom: 0; width: 100%; }
+  .table-custom thead th {
+    background: linear-gradient(to right, var(--cafe-dark), var(--cafe-primary));
+    color:#fff; font-weight:600; text-transform:uppercase; font-size:.8rem; letter-spacing:.5px; padding:1rem .75rem; border:0; white-space:nowrap;
+  }
+  .table-custom tbody td { padding:1rem .75rem; vertical-align:middle; border-color:#f1f3f5; overflow:hidden; text-overflow:ellipsis; }
+  .table-custom tbody tr:hover { background:#f8f9fa; }
+  .table-custom tfoot th { background: linear-gradient(135deg, rgba(166,94,46,.1) 0%, rgba(166,94,46,.15) 100%); padding:1rem .75rem; font-weight:700; }
+
+  .invoice-number { font-weight:700; color:var(--cafe-dark); font-family:'Courier New', monospace; font-size:.95rem; }
+  .mmk-amount { color: var(--cafe-primary); font-weight:700; font-size:1.05rem; }
+
+  .action-buttons{ display:flex; flex-wrap:wrap; gap:.25rem; }
+  .action-buttons .btn{ white-space:nowrap; padding:.5rem .85rem; border-radius:6px; font-weight:500; transition:.2s; }
+
+  .btn-info{ background:linear-gradient(135deg,#0dcaf0 0%,#0891b2 100%); border:none; color:#fff; }
+  .btn-warning{ background:linear-gradient(135deg,#ffc107 0%,#ff9800 100%); border:none; color:#000; }
+  .btn-danger{ background:linear-gradient(135deg,#dc3545 0%,#c82333 100%); border:none; color:#fff; }
+
+  .pagination-modern .page-link{ border:none; margin:0 2px; border-radius:6px; padding:.5rem .85rem; font-weight:500; color:var(--cafe-dark); }
+  .pagination-modern .active .page-link{ background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe-primary) 100%); color:#fff; }
+
+  /* Alerts */
+  .alert{ border-radius:10px; border:none; box-shadow:0 2px 8px rgba(0,0,0,.08); padding:1rem 1.25rem; margin-bottom:1.5rem; }
+  .alert-success{ background:linear-gradient(135deg,#d1f4e0 0%,#a7f3d0 100%); border-left:4px solid #198754; color:#065f46; }
+  .alert-danger{ background:linear-gradient(135deg,#ffe0e0 0%,#ffcccc 100%); border-left:4px solid #dc3545; color:#721c24; }
+
+  /* New “user-delete-style” modal */
+  .modal-content{ border:none; border-radius:12px; overflow:hidden; box-shadow:0 10px 40px rgba(0,0,0,.2); }
+  .modal-header.cafe-brown{
+    background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe-primary) 100%) !important;
+    color:#fff; padding:1.25rem 1.5rem; border-bottom:none;
+  }
+  .confirm-icon{ font-size:2.5rem; color:#dc3545; }
+  .summary-card{
+    background:#fff7e6; border:1px solid #ffe1b3; border-radius:12px; padding:1rem; margin-bottom:1rem;
+  }
+  .summary-card pre{ margin:0; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+  .danger-list{
+    background:#fdebec; border:1px solid #f5c2c7; border-radius:12px; padding:1rem;
+  }
+  .danger-list .item{ display:flex; gap:.5rem; align-items:flex-start; margin:.35rem 0; }
+  .danger-dot{ width:.55rem; height:.55rem; border-radius:50%; background:#dc3545; margin-top:.45rem; }
+  .acknowledge{ display:flex; gap:.5rem; align-items:flex-start; font-size:.9rem; color:#6c757d; margin-top:.75rem; }
+  .btn-delete-strong{
+    background: linear-gradient(135deg, #dc3545 0%, #b71c1c 100%); border:none; color:#fff;
+  }
+
+  /* Empty State */
+  .empty-state{ text-align:center; padding:3rem 1rem; color:#6c757d; }
+  .empty-state-icon{ font-size:4rem; color:#dee2e6; margin-bottom:1.5rem; }
+  .empty-state .btn{ background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe-primary) 100%); border:none; color:#fff; padding:.75rem 2rem; font-weight:600; border-radius:8px; }
+  .empty-state .btn:hover{ background: linear-gradient(135deg, #3d2f26 0%, #8b4e25 100%); }
+</style>
+</head>
+
+<body>
+  <!-- Fixed header + sidebar fragments -->
+  <div th:replace="fragments/header :: header"></div>
+  <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+  <!-- Page content -->
+  <main id="content">
+    <div class="container-980">
+      <div class="row">
+        <div class="col-12">
+
+          <!-- Page Header -->
+          <div class="invoice-header">
+            <div class="row align-items-center">
+              <div class="col-md-8">
+                <h3><i class="fas fa-file-invoice-dollar me-3"></i>Purchase Invoices</h3>
+                <p class="mb-0 opacity-75">Manage and track all your purchase invoices</p>
+              </div>
+              <div class="col-md-4 text-md-end">
+                <a th:href="@{/purchase/invoice-create}" class="btn btn-create-invoice">
+                  <i class="fas fa-plus me-2"></i>Create New Invoice
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Main Card -->
+          <div class="card card-custom">
+            <div class="card-header">
+              <div class="row align-items-center g-2">
+                <div class="col-md-6">
+                  <h4 class="card-title"><i class="fas fa-list me-2"></i>Invoice List</h4>
+                </div>
+                <div class="col-md-6">
+                  <div class="d-flex justify-content-md-end align-items-center gap-3 flex-wrap">
+                    <div class="search-bar" style="max-width:360px;width:100%;">
+                      <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-search text-muted"></i></span>
+                        <input id="searchInput" type="text" class="form-control" placeholder="Search by invoice no...">
+                      </div>
+                    </div>
+                    <div th:if="${invoices != null}">
+                      <div class="stats-card" style="background:linear-gradient(135deg,var(--cafe-dark),var(--cafe-primary));color:#fff;border-radius:12px;padding:.75rem 1rem;">
+                        <div class="d-flex align-items-center">
+                          <i class="fas fa-chart-bar me-2" style="font-size:1.25rem;"></i>
+                          <div>
+                            <div class="fw-bold" th:text="${#lists.size(invoices)}">0</div>
+                            <small class="opacity-75">Total Invoices</small>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            <div class="card-body">
+
+              <!-- Alerts -->
+              <div th:if="${success}" class="alert alert-success alert-dismissible fade show">
+                <i class="fas fa-check-circle me-2"></i>
+                <span th:text="${success}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+              </div>
+              <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <span th:text="${error}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+              </div>
+
+              <!-- Table -->
+              <div th:if="${invoices != null and !#lists.isEmpty(invoices)}">
+                <div class="table-responsive">
+                  <table class="table table-hover table-custom" id="invoiceTable">
+                    <thead>
+                      <tr>
+                        <th style="width:22%"><i class="fas fa-hashtag me-2"></i>Invoice No.</th>
+                        <th style="width:20%"><i class="fas fa-calendar me-2"></i>Date</th>
+                        <th style="width:28%"><i class="fas fa-money-bill me-2"></i>Total Amount (MMK)</th>
+                        <th style="width:30%"><i class="fas fa-cogs me-2"></i>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="invoiceTbody">
+                      <tr th:each="invoice : ${invoices}" class="data-row">
+                        <td><div class="invoice-number" th:text="${invoice.invoiceNo}">INV-2025-001</div></td>
+                        <td>
+                          <div th:text="${#temporals.format(invoice.date, 'dd-MM-yyyy h:mma')}" class="fw-medium">20-12-2025 4:00PM</div>
+                        </td>
+                        <td><div class="mmk-amount" th:text="${#numbers.formatInteger(invoice.totalAmount, 0, 'COMMA')} + ' MMK'">0 MMK</div></td>
+                        <td>
+                          <div class="action-buttons">
+                            <a th:href="@{/purchase/invoice-details/{id}(id=${invoice.id})}" class="btn btn-info btn-sm" title="View"><i class="fas fa-eye me-1"></i>View</a>
+                            <a th:href="@{/purchase/invoice-edit/{id}(id=${invoice.id})}" class="btn btn-warning btn-sm" title="Edit"><i class="fas fa-edit me-1"></i>Edit</a>
+                            <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" th:data-bs-target="'#deleteModal' + ${invoice.id}" title="Delete">
+                              <i class="fas fa-trash me-1"></i>Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+
+                    <tfoot>
+                      <tr>
+                        <th colspan="2" class="text-end">Total of All Invoices:</th>
+                        <th class="mmk-amount"
+                            th:text="${#numbers.formatDecimal(#aggregates.sum(invoices.![totalAmount]), 0, 'COMMA', 0, 'POINT')} + ' MMK'">
+                          0 MMK
+                        </th>
+                        <th></th>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+
+                <!-- Pagination (optional placeholder; keep your JS) -->
+                <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
+                  <div class="pagination-info" id="paginationInfo">
+                    Showing <span id="showingStart">1</span> to <span id="showingEnd">10</span> of <span id="totalRecords">0</span> entries
+                  </div>
+                  <nav><ul class="pagination pagination-modern mb-0" id="pager"></ul></nav>
+                </div>
+              </div>
+
+              <!-- Empty State -->
+              <div th:if="${invoices == null or #lists.isEmpty(invoices)}" class="empty-state">
+                <div class="empty-state-icon"><i class="fas fa-file-invoice"></i></div>
+                <h4>No Purchase Invoices Found</h4>
+                <p class="mb-4">Start by creating your first invoice to track your purchases</p>
+                <a th:href="@{/purchase/invoice-create}" class="btn btn-lg"><i class="fas fa-plus me-2"></i>Create First Invoice</a>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- DELETE MODALS (new design) -->
+  <div th:each="invoice : ${invoices}">
+    <div class="modal fade" th:id="'deleteModal' + ${invoice.id}" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+          <div class="modal-header cafe-brown">
+            <h5 class="modal-title">
+              <i class="fas fa-trash-can me-2"></i>Confirm Deletion
+            </h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+
+          <div class="modal-body">
+            <div class="text-center mb-3">
+              <i class="fa-solid fa-triangle-exclamation confirm-icon"></i>
+            </div>
+            <h5 class="text-center mb-2">Delete Invoice?</h5>
+            <p class="text-center text-muted mb-4">
+              This action cannot be undone. The invoice and its related data will be permanently removed.
+            </p>
+
+            <!-- Summary (like the user delete box) -->
+            <div class="summary-card">
+<pre>
+Invoice No: <strong th:text="${invoice.invoiceNo}">INV-2025-001</strong>
+Date      : <span th:text="${#temporals.format(invoice.date, 'dd-MM-yyyy h:mma')}">--</span>
+Total     : <span th:text="${#numbers.formatInteger(invoice.totalAmount, 0, 'COMMA')} + ' MMK'">0 MMK</span>
+ID        : <span th:text="${invoice.id}">0</span>
+</pre>
+            </div>
+
+            <!-- What will be deleted -->
+            <div class="danger-list">
+              <h6 class="mb-2"><i class="fa-solid fa-list-ul me-2"></i>What will be deleted</h6>
+              <div class="item"><span class="danger-dot"></span><span>All order detail rows for this invoice</span></div>
+              <div class="item"><span class="danger-dot"></span><span>Linked stock increments will be reversed</span></div>
+              <div class="item"><span class="danger-dot"></span><span>Invoice record and history</span></div>
+            </div>
+
+            <!-- Checkbox -->
+            <label class="acknowledge">
+              <input class="form-check-input mt-1 me-2 ack-checkbox"
+                     type="checkbox"
+                     th:data-target="'deleteBtn' + ${invoice.id}">
+              <span>I understand this action is permanent and cannot be undone.</span>
+            </label>
+          </div>
+
+          <div class="modal-footer bg-light">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+              <i class="fas fa-times me-2"></i>Cancel
+            </button>
+            <form th:action="@{/purchase/invoice-delete/{id}(id=${invoice.id})}" method="post" style="display:inline">
+              <button type="submit"
+                      class="btn btn-delete-strong"
+                      th:id="'deleteBtn' + ${invoice.id}"
+                      disabled>
+                <i class="fas fa-trash me-2"></i>Delete Invoice
+              </button>
+            </form>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+  // Enable the Delete button only when the acknowledgement checkbox is checked
+  document.addEventListener('change', function(e){
+    if(!e.target.classList.contains('ack-checkbox')) return;
+    const targetId = e.target.getAttribute('data-target');
+    const btn = document.getElementById(targetId);
+    if (btn) btn.disabled = !e.target.checked;
+  });
+
+  // Optional: auto-hide any top alerts after a few seconds
+  document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+      document.querySelectorAll('.alert').forEach(a=>{
+        try{ bootstrap.Alert.getOrCreateInstance(a).close(); }catch(_){ a.remove(); }
+      });
+    }, 4000);
+  });
+</script>
+</body>
+</html>

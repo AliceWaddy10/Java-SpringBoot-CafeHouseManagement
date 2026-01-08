@@ -1,0 +1,394 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cafe House - Cashier</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+
+  <style>
+    .method-card, .method-card * { pointer-events: auto; }
+    :root{
+      --primary:#8B4513; --secondary:#D2691E; --light:#F5F5DC;
+      --success:#4CAF50; --danger:#f44336; --warning:#ffc107; --info:#17a2b8;
+      --bg:#f9f9f9; --card-bg:#ffffff;
+      --category-bg:#FFF4E1; --category-hover:#FFD580; --category-active:#FFB347;
+      --accent:#FF6F61; --dark-brown:#5D4037; --light-brown:#BCAAA4;
+      --cream:#FFF8E1; --coffee:#6D4C41; --latte:#D7CCC8;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif;}
+    body{background:linear-gradient(135deg, var(--cream) 0%, var(--latte) 100%);color:#333;min-height:100vh;}
+    .container{display:flex;min-height:100vh;box-shadow:0 0 30px rgba(0,0,0,0.1);}
+
+    /* Sidebar */
+    .sidebar{width:260px;background:linear-gradient(165deg, var(--primary) 0%, var(--dark-brown) 100%);color:white;display:flex;flex-direction:column;padding:20px;box-shadow:2px 0 15px rgba(0,0,0,0.15);position:relative;z-index:2;}
+    .sidebar::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect fill="rgba(255,255,255,0.05)" width="50" height="50"/></svg>');z-index:-1;}
+    .sidebar .logo{text-align:center;margin-bottom:25px;padding:15px;background:rgba(255,255,255,0.1);border-radius:12px;box-shadow:0 4px 10px rgba(0,0,0,0.1);}
+    .sidebar .logo h1{font-size:22px;display:flex;align-items:center;justify-content:center;gap:10px;}
+    .sidebar .logo p{font-size:14px;opacity:0.9;margin-top:5px;font-weight:500;}
+    .tables-section h2{margin:15px 0 10px;font-size:16px;border-bottom:1px solid rgba(255,255,255,0.3);padding-bottom:8px;display:flex;align-items:center;gap:8px;}
+    .tables-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+    .table-btn{padding:12px 10px;border:none;border-radius:10px;background:linear-gradient(180deg,#c77b30,#6D4C41);color:white;font-weight:800;cursor:pointer;transition:all .2s;box-shadow:0 2px 8px rgba(0,0,0,0.18);position:relative;overflow:hidden;}
+    .table-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg, rgba(255,255,255,0.15), transparent);pointer-events:none;}
+    .table-btn.active,.table-btn:hover{background:linear-gradient(180deg, var(--accent), #E64A19);transform:translateY(-2px);box-shadow:0 8px 16px rgba(0,0,0,0.25);}
+
+    /* 🔒 Occupied */
+    .table-btn.locked { position: relative; }
+    .table-btn.locked::before{
+      content:"\f023"; font-family:"Font Awesome 6 Free"; font-weight:900;
+      position:absolute; top:6px; right:6px; width:22px; height:22px; display:flex;
+      align-items:center; justify-content:center; border-radius:50%;
+      background:rgba(0,0,0,0.35); color:#fff; font-size:12px; box-shadow:0 2px 6px rgba(0,0,0,0.2); pointer-events:none;
+    }
+    .table-btn:disabled{cursor:not-allowed;opacity:.85;filter:saturate(.8) brightness(.95);}
+
+    /* Main */
+    .main-content{flex:1;padding:25px;display:flex;flex-direction:column;background:var(--bg);}
+
+    /* Header */
+    .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding:14px 18px;background:white;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.08);}
+    .current-table{font-weight:800;color:var(--primary);font-size:18px;display:flex;align-items:center;gap:8px;}
+    .time-display{color:#666;background:linear-gradient(to right, var(--light), #f0f0f0);padding:10px 18px;border-radius:25px;font-size:14px;font-weight:700;box-shadow:0 2px 5px rgba(0,0,0,0.1);display:flex;align-items:center;gap:8px;}
+    .header-right{display:flex;align-items:center;gap:10px;}
+    .logout-btn{
+      background:linear-gradient(135deg, var(--danger), #D32F2F); color:#fff;border:none;border-radius:10px;cursor:pointer;
+      font-weight:900;padding:10px 14px; box-shadow:0 2px 6px rgba(0,0,0,0.12); display:inline-flex;align-items:center;gap:8px; text-decoration:none;
+      transition:transform .15s, box-shadow .15s, filter .15s;
+    }
+    .logout-btn:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,0.15);}
+
+    /* Search */
+    .search-container{position:relative;margin-bottom:16px;}
+    #menu-search{padding:12px 15px 12px 45px;width:100%;border-radius:12px;border:1px solid #e3e3e3;transition:all 0.2s;font-size:15px;background:white;box-shadow:0 3px 8px rgba(0,0,0,0.06);}
+    #menu-search:focus{outline:none;border-color:var(--primary);box-shadow:0 3px 12px rgba(139,69,19,0.18);}
+    .search-icon{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--primary);}
+    .clear-search{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#999;cursor:pointer;padding:6px;display:none;border-radius:8px;}
+    .clear-search:hover{color:var(--danger);background:rgba(0,0,0,0.05);}
+
+    /* Categories */
+    .category-bar{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+    .main-category-filters{
+      position:relative;display:flex;align-items:center;gap:10px; overflow-x:auto;scroll-behavior:smooth;
+      padding:10px;border-radius:14px;background:linear-gradient(180deg,#fff, #f9f7f4);
+      box-shadow:0 4px 12px rgba(0,0,0,0.06), inset 0 0 0 1px rgba(0,0,0,0.05); scrollbar-width:none;
+    }
+    .main-category-filters::-webkit-scrollbar{display:none;}
+    .main-category-filters button{
+      flex:0 0 auto;padding:10px 16px;border:none;border-radius:999px;cursor:pointer;font-weight:800;
+      color:#5D4037;background:rgba(0,0,0,0.04);border:1px solid rgba(0,0,0,0.06);
+      transition:transform .15s ease, box-shadow .15s ease, background-color .15s ease, color .15s ease;
+      box-shadow:0 1px 2px rgba(0,0,0,0.04);
+    }
+    .main-category-filters button:hover{background:#FFE8C7;box-shadow:0 2px 6px rgba(0,0,0,0.08);transform:translateY(-1px);}
+    .main-category-filters button.active{
+      color:#fff;background:linear-gradient(135deg, var(--category-active), #ff9f59);border-color:transparent;
+      box-shadow:0 6px 14px rgba(255,159,89,0.35);
+    }
+    .cat-indicator{position:absolute;height:3px;background:linear-gradient(90deg, var(--accent), #FFB347);border-radius:3px;bottom:4px;left:10px;width:0;transition:left .25s ease, width .25s ease;}
+    .cat-scroll{
+      width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:none;border-radius:10px;cursor:pointer;
+      background:linear-gradient(180deg,#fff,#f0edea);color:var(--primary);
+      box-shadow:0 2px 8px rgba(0,0,0,0.12), inset 0 0 0 1px rgba(0,0,0,0.06);
+      transition:transform .1s ease, box-shadow .15s ease, color .15s ease;flex:0 0 auto;
+    }
+    
+
+    /* Menu grid */
+    .menu-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:15px;overflow-x:hidden;transition:all 0.3s;margin-bottom:20px;}
+    .menu-card{background:var(--card-bg);border-radius:12px;overflow:hidden;box-shadow:0 4px 10px rgba(0,0,0,0.1);transition:all 0.2s;position:relative;border:1px solid rgba(0,0,0,0.05);}
+    .menu-card:hover{transform:translateY(-6px) scale(1.01);box-shadow:0 10px 20px rgba(0,0,0,0.15);}
+    .menu-card img{width:100%;height:120px;object-fit:cover;transition:transform 0.3s;}
+    .menu-card:hover img{transform:scale(1.06);}
+    .menu-card h3{padding:10px 12px 4px;font-size:14px;font-weight:800;color:var(--dark-brown);}
+    .menu-card p{padding:0 12px 10px;font-size:13px;color:#555;font-weight:700;}
+    .add-to-order{background:linear-gradient(135deg, var(--primary), var(--secondary));color:white;width:calc(100% - 20px);margin:0 10px 12px;padding:10px;border:none;border-radius:10px;cursor:pointer;transition:all 0.2s;font-size:13px;font-weight:800;box-shadow:0 3px 5px rgba(0,0,0,0.18);position:relative;overflow:hidden;}
+    .add-to-order::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg, transparent, rgba(255,255,255,0.33), transparent);transition:0.5s;}
+    .add-to-order:hover::before{left:100%;}
+    .add-to-order:hover{filter:brightness(1.02);transform:translateY(-2px);}
+    .out-of-stock{background:#bdbdbd !important;cursor:not-allowed;transform:none !important;box-shadow:none !important;}
+    .out-of-stock::before{display:none;}
+
+    /* Pagination */
+    .pagination{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;}
+    .pagination button{padding:10px 14px;border:none;border-radius:10px;cursor:pointer;background:linear-gradient(180deg, var(--secondary), var(--coffee));color:white;transition:0.15s;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,0.18);}
+    .pagination button:hover:not(:disabled){background:linear-gradient(180deg, var(--accent), #E64A19);transform:translateY(-2px);box-shadow:0 6px 12px rgba(0,0,0,0.22);}
+    .pagination button:disabled{background:#ccc;cursor:not-allowed;transform:none;box-shadow:none;}
+    .page-info{color:var(--primary);font-weight:800;margin:0 10px;font-size:14px;background:rgba(139,69,19,0.08);padding:6px 12px;border-radius:999px;border:1px solid rgba(139,69,19,0.18);}
+
+    /* Order section */
+    .order-section{background:var(--card-bg);border-radius:12px;padding:18px;box-shadow:0 5px 15px rgba(0,0,0,0.1);margin-top:18px;border:1px solid rgba(0,0,0,0.05);display:flex;flex-direction:column;}
+    .order-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:12px;border-bottom:1px solid #eee;}
+    .order-header h2{font-size:20px;color:var(--primary);display:flex;align-items:center;gap:10px;}
+    .order-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:10px;cursor:pointer;font-weight:700;padding:10px 14px;transition:transform .15s, box-shadow .15s, filter .15s;box-shadow:0 2px 6px rgba(0,0,0,0.12);}
+    .btn:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,0.15);}
+    .order-management-btn{background:linear-gradient(135deg, var(--primary), var(--secondary));color:#fff;}
+    .clear-order-btn{background:linear-gradient(135deg, var(--danger), #D32F2F);color:#fff;}
+    .order-actions .editing-pill{background:rgba(23,162,184,0.12);color:#1565C0;border:1px solid rgba(23,162,184,0.3);padding:6px 10px;border-radius:999px;font-weight:700;font-size:12px;display:none;align-items:center;gap:6px}
+
+    /* Order list */
+    .order-items{max-height:340px;overflow-y:auto;padding-right:5px;margin-top:10px;}
+    .order-items::-webkit-scrollbar{width:6px;}
+    .order-items::-webkit-scrollbar-thumb{background:var(--secondary);border-radius:10px;}
+    .order-items::-webkit-scrollbar-thumb:hover{background:var(--primary);}
+    .empty-order{text-align:center;color:#999;font-style:italic;padding:40px 0;font-size:16px;}
+    .order-item{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:12px 10px;border-bottom:1px solid #f0f0f0;border-radius:8px;}
+    .order-item:hover{background:var(--light);}
+    .item-info .item-name{font-size:16px;font-weight:800;color:#333;}
+    .item-info .item-price{font-size:14px;color:var(--primary);font-weight:700;}
+    .item-quantity{display:flex;align-items:center;gap:8px;}
+    .item-quantity button{padding:6px 10px;border:none;border-radius:8px;cursor:pointer;background:#ececec;color:#333;font-weight:800;box-shadow:0 1px 3px rgba(0,0,0,0.08);}
+    .item-quantity button:hover{background:var(--accent);color:white;transform:translateY(-1px);}
+    .item-quantity .qty{min-width:28px;text-align:center;font-weight:800;font-size:14px;}
+    .item-subtotal{font-weight:800;color:#333;min-width:110px;text-align:right;}
+    .delete-btn{background:linear-gradient(135deg, var(--danger), #D32F2F);color:white;padding:6px 10px;border:none;border-radius:8px;cursor:pointer;transition:0.15s;box-shadow:0 2px 4px rgba(0,0,0,0.15);}
+
+    /* Footer actions */
+    .order-footer{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:14px;padding-top:14px;border-top:2px solid #eee;}
+    .order-total{display:flex;gap:8px;align-items:center;font-weight:900;font-size:18px;color:var(--primary);}
+    .order-actions-cta{display:flex;gap:10px;align-items:center;width:100%;max-width:520px}
+    .add-to-orderlist-btn{background:linear-gradient(135deg, var(--success), #2E7D32);color:white;flex:1;padding:14px;border:none;border-radius:12px;font-weight:900;cursor:pointer;transition:all 0.2s;font-size:15px;box-shadow:0 4px 10px rgba(76,175,80,0.28);display:flex;align-items:center;justify-content:center;gap:10px;position:relative;overflow:hidden;}
+    .add-to-orderlist-btn:disabled{background:#9E9E9E;cursor:not-allowed;transform:none;box-shadow:none;}
+    .purchase-order-btn { background:linear-gradient(135deg, var(--info), #1565C0); color:#fff; padding:14px; border:none; border-radius:12px; font-weight:900; cursor:pointer; transition:all 0.2s; font-size:15px; box-shadow:0 4px 10px rgba(21,101,192,0.28);}
+    .purchase-order-btn:disabled { display: none !important; }
+    .purchase-order-btn:not(:disabled) { display: block !important; }
+
+    /* Modals (base) */
+    .modal,.confirm-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:10000;justify-content:center;align-items:center;backdrop-filter:blur(5px);}
+    .modal .modal-content,.confirm-modal .modal-content{background:white;padding:25px;border-radius:12px;width:90%;max-width:960px;max-height:80%;overflow-y:auto;text-align:left;position:relative;transition:all 0.3s;box-shadow:0 10px 30px rgba(0,0,0,0.2);}
+    .confirm-modal .modal-content{max-width:420px;background:linear-gradient(135deg, #1565C0, #0D47A1);color:white;padding:30px;text-align:center;}
+    .modal h2,.confirm-modal h2{margin-bottom:16px;color:var(--primary);font-size:22px;display:flex;align-items:center;gap:10px;}
+    .modal .close-modal{position:absolute;top:15px;right:15px;font-size:22px;border:none;background:none;cursor:pointer;color:#333;transition:color 0.2s;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:10px;}
+    .modal .close-modal:hover{color:var(--danger);background:rgba(0,0,0,0.05);}
+    .confirm-modal .modal-content p{margin-bottom:20px;font-size:15px;line-height:1.5;}
+    .confirm-modal .modal-content button{margin:6px;padding:10px 18px;border:none;border-radius:10px;cursor:pointer;font-weight:900;transition:0.2s;font-size:15px;box-shadow:0 3px 6px rgba(0,0,0,0.2);}
+
+    /* Payment modal extras */
+    .payment-modal .modal-content { max-width: 680px; }
+    .section-title { font-weight:900; color:var(--primary); margin:12px 0 8px; display:flex; align-items:center; gap:8px; }
+    .payment-methods { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+    @media (max-width:576px){ .payment-methods { grid-template-columns:1fr; } }
+    .method-card { display:flex; align-items:center; gap:10px; padding:12px; border-radius:12px; border:1.5px solid #eee; background:#fafafa; cursor:pointer; transition:all .15s ease; box-shadow:0 1px 3px rgba(0,0,0,0.04); user-select:none;}
+    .method-card:hover { background:#fff; border-color:#ddd; transform:translateY(-1px); }
+    .method-card input { appearance:none; width:18px; height:18px; border-radius:50%; border:2px solid var(--info); display:inline-block; position:relative; }
+    .method-card input:checked { background:var(--info); box-shadow:inset 0 0 0 3px #fff; }
+    .method-card .icon { width:32px; height:32px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:#eef7fb; color:#1565C0;}
+    .method-card .name { font-weight:900; color:#333; }
+    .method-card.selected { border-color:#1565C0; background:#eef7fb; }
+
+    .payment-summary { background:#fff; border:1px solid #eee; border-radius:12px; padding:12px; margin-top:12px; display:flex; justify-content:space-between; align-items:center; font-weight:900; color:var(--primary); }
+    .payment-actions { display:flex; gap:10px; margin-top:14px; }
+    .pay-btn { background:linear-gradient(135deg, var(--success), #2E7D32); color:#fff; padding:12px 16px; border:none; border-radius:12px; cursor:pointer; font-weight:900; box-shadow:0 4px 10px rgba(76,175,80,0.28);}
+    .pay-btn:disabled { background:#9E9E9E; cursor:not-allowed; box-shadow:none; }
+    .cancel-btn { background:#bdbdbd; color:#333; padding:12px 16px; border:none; border-radius:12px; cursor:pointer; font-weight:900;}
+
+    /* Orders modal cards */
+    .orders-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+    .order-card{background:var(--card-bg);border-radius:12px;padding:14px;box-shadow:0 4px 10px rgba(0,0,0,0.08);border:1px solid rgba(0,0,0,0.05);transition:transform 0.15s, box-shadow 0.15s;}
+    .order-card:hover{transform:translateY(-3px);box-shadow:0 8px 16px rgba(0,0,0,0.12);}
+    .order-card__header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+    .badge{background:rgba(139,69,19,0.1);color:var(--primary);border:1px solid rgba(139,69,19,0.25);padding:4px 10px;border-radius:999px;font-weight:900;font-size:12px;}
+    .muted{color:#777;font-size:12px;}
+    .order-card__items{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px;}
+    .chip{background:rgba(0,0,0,0.04);border:1px solid rgba(0,0,0,0.07);padding:6px 10px;border-radius:999px;font-size:12px;}
+    .order-card__footer{display:flex;justify-content:space-between;align-items:center;gap:10px;}
+    .order-card__total{font-weight:900;color:var(--primary);}
+    .order-card .actions{display:flex;gap:8px;}
+    .order-card .actions .edit{background:linear-gradient(135deg, var(--info), #1565C0);color:white;padding:8px 12px;border:none;border-radius:10px;cursor:pointer;}
+
+    /* Out of Stock styles */
+    .menu-card.out-of-stock { opacity: 0.7; filter: grayscale(0.3); cursor: not-allowed; }
+    .menu-card.out-of-stock:hover { transform: none !important; box-shadow: 0 4px 10px rgba(0,0,0,0.1) !important; }
+    .menu-card.out-of-stock img { filter: grayscale(0.5); }
+    .add-to-order.out-of-stock { background: #bdbdbd !important; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+    .add-to-order.out-of-stock::before { display: none; }
+    .out-of-stock-badge { position: absolute; top: 8px; right: 8px; background: var(--danger); color: white; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; z-index: 2; }
+
+    @media(max-width:1200px){.menu-grid{grid-template-columns:repeat(4,1fr);} }
+    @media(max-width:992px){.container{flex-direction:column;}.sidebar{width:100%;padding:15px;}.tables-grid{grid-template-columns:repeat(4,1fr);} }
+    @media(max-width:768px){ .menu-grid{grid-template-columns:repeat(3,1fr);} .orders-grid{grid-template-columns:1fr;} .pagination button{padding:8px 12px;} }
+    @media(max-width:576px){ .menu-grid{grid-template-columns:repeat(2,1fr);} .order-item{grid-template-columns:1fr auto;} .category-bar{gap:6px;} .main-category-filters{padding:8px;} .main-category-filters button{padding:8px 14px;} }
+
+    /* Message modal color variants */
+    .confirm-modal.info .modal-content    { background: linear-gradient(135deg,#1565C0,#0D47A1); color:#fff; }
+    .confirm-modal.success .modal-content { background: linear-gradient(135deg,#5cc061,#61a725); color:#fff; }
+    .confirm-modal.error .modal-content   { background: linear-gradient(135deg,#D32F2F,#B71C1C); color:#fff; }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="sidebar">
+      <div class="logo">
+        <h1><i class="fas fa-coffee"></i> Cafe House</h1>
+        <p>Cashier<strong th:text="${role}">User</strong></p>
+      </div>
+
+      <div class="tables-section">
+        <h2><i class="fas fa-chair"></i> Tables</h2>
+        <div class="tables-grid">
+          <button class="table-btn"
+                  th:each="t, tc : ${tables}"
+                  th:data-id="${t.id}"
+                  th:utext="'<i class=&quot;fas fa-chair&quot;></i>&nbsp;Table ' + ${tc.count}">
+          </button>
+          <button class="table-btn" data-id="takeaway">
+            <i class="fas fa-bag-shopping"></i>&nbsp;Takeaway
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <div class="header">
+        <div class="current-table"><i class="fas fa-table"></i> Current: <span id="selected-table">Not Selected</span></div>
+
+        <div class="header-right">
+          <div class="time-display"><i class="far fa-clock"></i> <span id="current-time"></span></div>
+          <a th:href="@{/logout}" class="logout-btn js-logout" aria-label="Log out">
+            <i class="fas fa-right-from-bracket"></i>
+          </a>
+        </div>
+      </div>
+
+      <div class="search-container">
+        <i class="fas fa-search search-icon"></i>
+        <input type="text" id="menu-search" placeholder="Search menu items..."/>
+        <button class="clear-search" id="clear-search" aria-label="Clear search"><i class="fas fa-times"></i></button>
+      </div>
+
+      <div class="category-bar">
+        <button class="cat-scroll left" id="cat-left" aria-label="Scroll categories left"><i class="fas fa-chevron-left"></i></button>
+        <div class="main-category-filters" id="main-category-filters" role="tablist" aria-label="Menu categories">
+          <button data-id="all" class="active" role="tab" aria-selected="true">All</button>
+          <button th:each="cat : ${categories}" th:data-id="${cat.id}" th:text="${cat.name}" role="tab" aria-selected="false"></button>
+          <span id="cat-indicator" class="cat-indicator"></span>
+        </div>
+        <button class="cat-scroll right" id="cat-right" aria-label="Scroll categories right"><i class="fas fa-chevron-right"></i></button>
+      </div>
+
+      <div class="menu-grid" id="menu-grid"></div>
+
+      <div class="pagination">
+        <button id="first-page" class="btn"><i class="fas fa-angle-double-left"></i></button>
+        <button id="prev-page" class="btn"><i class="fas fa-angle-left"></i></button>
+        <span class="page-info" id="page-info">Page 1 of 1</span>
+        <button id="next-page" class="btn"><i class="fas fa-angle-right"></i></button>
+        <button id="last-page" class="btn"><i class="fas fa-angle-double-right"></i></button>
+      </div>
+
+      <div id="order-section" class="order-section">
+        <div class="order-header">
+          <h2><i class="fas fa-clipboard-list"></i> Current Order</h2>
+          <div class="order-actions">
+            <span id="editing-pill" class="editing-pill"><i class="fas fa-pen"></i> Editing existing order</span>
+            <span id="viewing-pill" class="editing-pill" style="display:none;"><i class="fas fa-eye"></i> Viewing order (read-only)</span>
+            <span id="purchasing-pill" class="editing-pill" style="display:none;"><i class="fas fa-credit-card"></i> Purchasing order</span>
+            <button class="btn order-management-btn" onclick="openOrderManagement()"><i class="fas fa-list"></i> Orders</button>
+            <button class="btn clear-order-btn" onclick="clearOrder()"><i class="fas fa-trash"></i> Clear</button>
+          </div>
+        </div>
+
+        <div id="order-items" class="order-items">
+          <div class="empty-order">No items in order</div>
+        </div>
+
+        <div class="order-footer">
+          <div class="order-total">
+            <span>Total:</span>
+            <span id="order-total">0 Ks</span>
+          </div>
+          <div class="order-actions-cta">
+            <button class="add-to-orderlist-btn" id="add-to-orderlist" onclick="confirmAddOrder()" disabled>
+              <i class="fas fa-plus-circle"></i> <span id="primary-action-label">Add to Order List</span>
+            </button>
+            <button class="purchase-order-btn" id="purchase-order-btn" onclick="openPurchase()" disabled>
+              <i class="fas fa-credit-card"></i> Purchase
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Orders Modal -->
+  <div id="order-management-modal" class="modal" aria-modal="true" role="dialog">
+    <div class="modal-content">
+      <button class="close-modal" onclick="closeOrderManagement()" aria-label="Close">&times;</button>
+      <h2><i class="fas fa-clipboard-list"></i> All Orders</h2>
+      <div id="all-orders-container" class="orders-grid"></div>
+    </div>
+  </div>
+
+  <!-- Confirm (re-usable) Modal -->
+  <div id="confirm-modal" class="confirm-modal" aria-modal="true" role="dialog">
+    <div class="modal-content">
+      <h2 id="confirm-title"><i class="fas fa-question-circle"></i> Confirm</h2>
+      <p id="confirm-text">Are you sure?</p>
+      <button id="confirm-yes-btn" class="confirm-btn">Yes</button>
+      <button id="confirm-cancel-btn" class="cancel-btn">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Payment Modal -->
+  <div id="payment-modal" class="modal payment-modal" aria-modal="true" role="dialog">
+    <div class="modal-content">
+      <button class="close-modal" onclick="closePaymentModal()" aria-label="Close">&times;</button>
+      <h2 class="section-title"><i class="fas fa-credit-card"></i> Payment</h2>
+
+      <div id="payment-table-info" class="muted" style="margin-bottom:8px;">Order for: —</div>
+
+      <div class="section-title"><i class="fas fa-wallet"></i> Cash</div>
+      <div id="cash-methods" class="payment-methods" aria-label="Cash methods"></div>
+
+      <div class="section-title"><i class="fas fa-id-card"></i> Card</div>
+      <div id="card-methods" class="payment-methods" aria-label="Card methods"></div>
+
+      <div class="payment-summary">
+        <span>Total</span>
+        <span id="payment-total">0 Ks</span>
+      </div>
+
+      <div class="payment-actions">
+        <button class="pay-btn" onclick="submitPayment()" disabled>Pay</button>
+        <button class="cancel-btn" onclick="closePaymentModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Print Confirmation Modal -->
+  <div id="print-confirm-modal" class="confirm-modal" aria-modal="true" role="dialog" style="display:none;">
+    <div class="modal-content">
+      <h2><i class="fas fa-print"></i> Do you want to print receipt?</h2>
+      <p>This will open the receipt in a print window.</p>
+      <button class="confirm-btn" onclick="proceedAfterPayment(true)">Yes</button>
+      <button class="cancel-btn" onclick="proceedAfterPayment(false)">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Logout Confirmation Modal -->
+  <div id="logout-modal" class="confirm-modal" role="dialog" aria-modal="true" style="display:none;">
+    <div class="modal-content">
+      <h2><i class="fas fa-right-from-bracket"></i> Confirm Logout</h2>
+      <p>Are you sure you want to log out?</p>
+      <button id="logout-confirm-btn" class="confirm-btn">OK</button>
+      <button class="cancel-btn" onclick="closeLogoutModal()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Generic Message Modal -->
+  <div id="message-modal" class="confirm-modal info" role="dialog" aria-modal="true" style="display:none;">
+    <div class="modal-content">
+      <h2 id="message-modal-title">
+        <i class="fas fa-info-circle"></i> <span>Message</span>
+      </h2>
+      <p id="message-modal-text">—</p>
+      <button id="message-modal-ok" class="confirm-btn">OK</button>
+    </div>
+  </div>
+
+  <!-- App script -->
+  <script src="/js/staff-system.js"></script>
+</body>
+</html>

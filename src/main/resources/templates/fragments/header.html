@@ -1,0 +1,140 @@
+<header th:fragment="header"
+        th:with="
+          hasUser=${session != null and session.loggedUser != null and !#strings.isEmpty(session.loggedUser.name)},
+          displayName=${hasUser} ? ${session.loggedUser.name} : '',
+          firstInitial=${hasUser} ? ${#strings.toUpperCase(#strings.substring(displayName,0,1))} : '',
+          secondInitial=${hasUser and #strings.contains(displayName,' ')}
+                         ? ${#strings.toUpperCase(#strings.substring(#strings.substringAfter(displayName,' '),0,1))}
+                         : '',
+          initials=${hasUser} ? ${firstInitial + secondInitial} : ''
+        ">
+  <div id="app-header" class="app-header shadow-sm">
+    <!-- Left side -->
+    <div class="d-flex align-items-center gap-3">
+      <h4 class="mb-0 fw-bold" style="color:#8B4513;"
+          th:text="${pageTitle} ?: 'Dashboard Overview'">
+        Dashboard Overview
+      </h4>
+    </div>
+
+    <!-- Right side -->
+    <!-- Show user dropdown only when authenticated -->
+    <div class="dropdown d-flex align-items-center" th:if="${hasUser}">
+      <button class="btn d-flex align-items-center dropdown-toggle border-0 bg-transparent"
+              type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+        <div class="app-avatar bg-danger text-white me-2" th:if="${!#strings.isEmpty(initials)}">
+          <span th:text="${initials}"></span>
+        </div>
+        <span class="fw-semibold text-dark" th:text="${displayName}"></span>
+      </button>
+
+      <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="userDropdown">
+        <li>
+          <a class="dropdown-item" th:href="@{/profile}">
+            <i class="fas fa-user me-2"></i>Profile
+          </a>
+        </li>
+        <li><hr class="dropdown-divider"></li>
+        <li>
+          <a class="dropdown-item text-danger js-logout-link" th:href="@{/logout}">
+            <i class="fas fa-sign-out-alt me-2"></i>Logout
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Optional: show Sign in when not authenticated -->
+    <div th:if="${!hasUser}">
+      <a class="btn btn-outline-primary" th:href="@{/login}">Sign in</a>
+    </div>
+  </div>
+
+  <!-- Logout Confirm Modal (unchanged) -->
+  <div class="modal fade" id="logoutConfirmModal" tabindex="-1" aria-labelledby="logoutConfirmLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0" style="border-radius:16px; overflow:hidden;">
+        <div class="modal-header" style="background:linear-gradient(135deg,#4E3B31,#A65E2E); color:#fff;">
+          <h5 class="modal-title" id="logoutConfirmLabel"><i class="fas fa-sign-out-alt me-2"></i>Confirm Logout</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          Are you sure you want to log out?
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" id="confirmLogoutBtn" class="btn" style="background:#7a3b67; color:#fff;">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    :root{
+      --sidebar-width: 250px;
+      --header-height: 64px;
+    }
+    #app-header.app-header{
+      position: fixed !important;
+      top: 0;
+      left: var(--sidebar-width);
+      right: 0;
+      height: var(--header-height);
+      background: #fff;
+      z-index: 1040;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1rem;
+      border-bottom: 1px solid rgba(0,0,0,.06);
+    }
+    .app-avatar{
+      width: 40px; height: 40px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 14px;
+    }
+    @media (max-width: 992px){ #app-header.app-header{ left: 0; } }
+    #app-header .d-flex.align-items-center.gap-2 { display: none; }
+    main#page-content{ margin-left: var(--sidebar-width); padding-top: calc(var(--header-height) + 16px); }
+    @media (max-width: 992px){ main#page-content{ margin-left: 0; } }
+  </style>
+
+  <script>
+    (function () {
+      let pendingLogoutHref = null;
+
+      document.addEventListener('click', function (e) {
+        const link = e.target.closest('.js-logout-link');
+        if (!link) return;
+
+        e.preventDefault();
+        pendingLogoutHref = link.getAttribute('th:href') || link.getAttribute('href');
+
+        const modalEl = document.getElementById('logoutConfirmModal');
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        modal.show();
+
+        const onKey = function (evt) {
+          if (evt.key === 'Enter') {
+            document.getElementById('confirmLogoutBtn').click();
+          }
+        };
+        modalEl.addEventListener('shown.bs.modal', function () {
+          document.addEventListener('keydown', onKey);
+        }, { once: true });
+        modalEl.addEventListener('hidden.bs.modal', function () {
+          document.removeEventListener('keydown', onKey);
+        }, { once: true });
+      });
+
+      document.addEventListener('DOMContentLoaded', function () {
+        const btn = document.getElementById('confirmLogoutBtn');
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+          if (pendingLogoutHref) {
+            window.location.href = pendingLogoutHref;
+          }
+        });
+      });
+    })();
+  </script>
+</header>

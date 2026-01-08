@@ -1,0 +1,589 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ingredient Management - Café Inventory</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+  <!-- <link rel="stylesheet" th:href="@{/css/ingredient-list.css}"> -->
+
+  <style>
+    /* Café Color Palette */
+:root {
+  --cafe-primary: #8D5524;
+  --cafe-secondary: #B6771D;
+  --cafe-accent: #D4A574;
+  --cafe-light: #F5E6D3;
+  --cafe-cream: #FFF8E7;
+  --cafe-dark: #5C3A21;
+
+  /* New gradient theme */
+  --cafe-gradient-start: #4E3B31; /* deep mocha */
+  --cafe-gradient-end:   #A65E2E; /* warm caramel */
+}
+
+    body.bg-light {
+      background: linear-gradient(135deg, var(--cafe-cream) 0%, var(--cafe-light) 100%);
+      min-height: 100vh;
+    }
+
+    .ingredient-page .py-4 { 
+      padding-top: 5rem !important; 
+    }
+
+    /* Gradient Header - Café Theme */
+    .gradient-header {
+      background: linear-gradient(135deg, var(--cafe-gradient-start), var(--cafe-gradient-end));
+      color: #fff;
+      padding: 2.5rem;
+      border-radius: 20px;
+      box-shadow: 0 8px 24px rgba(139, 85, 36, 0.25);
+      margin-bottom: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .gradient-header::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -10%;
+      width: 300px;
+      height: 300px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 50%;
+    }
+
+    .gradient-header h1 {
+      font-weight: 700;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+    }
+
+    /* Stats Card - Café Theme */
+    .stats-card {
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--cafe-dark);
+      padding: 1.5rem 2rem;
+      border-radius: 15px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .stats-card h4 {
+      color: var(--cafe-primary);
+      font-weight: 700;
+    }
+
+    /* Search Box - Café Theme */
+    .search-box {
+      border-left: none !important;
+      border-color: var(--cafe-accent) !important;
+      padding: 0.75rem 1rem;
+    }
+
+    .search-box:focus {
+      border-color: var(--cafe-primary) !important;
+      box-shadow: 0 0 0 0.2rem rgba(141, 85, 36, 0.25) !important;
+    }
+
+    .input-group-text {
+      border-color: var(--cafe-accent) !important;
+    }
+
+    /* Button Custom - Café Theme */
+    .btn-custom {
+      border-radius: 10px;
+      padding: 0.6rem 1.2rem;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+
+    .btn-outline-secondary.btn-custom {
+      border-color: var(--cafe-accent);
+      color: var(--cafe-primary);
+    }
+
+    .btn-outline-secondary.btn-custom:hover,
+    .btn-outline-secondary.btn-custom.active {
+      background: linear-gradient(135deg, var(--cafe-gradient-start), var(--cafe-gradient-end));
+      border-color: var(--cafe-primary);
+      color: #fff;
+    }
+
+    .btn-outline-danger.btn-custom {
+      border-color: #dc3545;
+      color: #dc3545;
+    }
+
+    .btn-outline-danger.btn-custom:hover {
+      background: #dc3545;
+      color: #fff;
+    }
+
+    .btn-outline-warning.btn-custom {
+      border-color: #ffc107;
+      color: #856404;
+    }
+
+    .btn-outline-warning.btn-custom:hover {
+      background: #ffc107;
+      color: #212529;
+    }
+
+    .btn-outline-primary.btn-custom {
+      border-color: var(--cafe-primary);
+      color: var(--cafe-primary);
+    }
+
+    .btn-outline-primary.btn-custom:hover {
+      background: var(--cafe-primary);
+      color: #fff;
+    }
+
+    .btn-primary.btn-custom,
+    .btn-success.btn-custom {
+      background: linear-gradient(135deg, var(--cafe-gradient-start), var(--cafe-gradient-end));
+      border: none;
+      color: #fff;
+    }
+
+    .btn-primary.btn-custom:hover,
+    .btn-success.btn-custom:hover {
+      background: linear-gradient(135deg, var(--cafe-dark), var(--cafe-primary));
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(141, 85, 36, 0.3);
+    }
+
+    /* Stock Card - Café Theme */
+    .stock-card {
+      border-radius: 20px;
+      border: none;
+      box-shadow: 0 8px 24px rgba(139, 85, 36, 0.15);
+      overflow: hidden;
+      background: #fff;
+    }
+
+    /* Table Custom - Café Theme */
+    .table-custom thead {
+      background: linear-gradient(135deg, var(--cafe-dark), var(--cafe-primary)) !important;
+    }
+
+    .table-hover tbody tr:hover {
+      background-color: var(--cafe-light);
+      transition: all 0.3s ease;
+    }
+
+    /* Ingredient Icon - Café Theme */
+    .ingredient-icon {
+      width: 45px;
+      height: 45px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--cafe-accent), var(--cafe-gradient-end));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 1.2rem;
+    }
+
+    /* Status Badges - Café Theme */
+    .badge.status-badge {
+      padding: 0.5rem 1rem;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+
+    .badge.success {
+      background: linear-gradient(135deg, #28a745, #20c997) !important;
+    }
+
+    .badge.warning {
+      background: linear-gradient(135deg, #ffc107, #ffab00) !important;
+    }
+
+    .badge.danger {
+      background: linear-gradient(135deg, #dc3545, #c82333) !important;
+    }
+
+    /* Progress Bar - Café Theme */
+    .progress {
+      background-color: var(--cafe-light);
+      border-radius: 10px;
+      height: 8px;
+    }
+
+    .progress-bar.bg-success {
+      background: linear-gradient(90deg, #28a745, #20c997) !important;
+    }
+
+    .progress-bar.bg-warning {
+      background: linear-gradient(90deg, #ffc107, #ffab00) !important;
+    }
+
+    .progress-bar.bg-danger {
+      background: linear-gradient(90deg, #dc3545, #c82333) !important;
+    }
+
+    /* Floating Button - Café Theme */
+    .floating-btn {
+      position: fixed;
+      bottom: 3.8rem;
+      right: 2rem;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--cafe-gradient-start), var(--cafe-gradient-end));
+      border: none;
+      box-shadow: 0 8px 16px rgba(141, 85, 36, 0.4);
+      font-size: 1.5rem;
+      transition: all 0.3s ease;
+      z-index: 1000;
+    }
+
+    .floating-btn:hover {
+      transform: scale(1.1) rotate(90deg);
+      box-shadow: 0 12px 24px rgba(141, 85, 36, 0.5);
+    }
+
+    /* Modal Headers - Café Theme */
+    .modal-header.bg-primary {
+      background: linear-gradient(135deg, var(--cafe-primary), var(--cafe-gradient-end)) !important;
+    }
+
+.modal-header.bg-success {
+  background: linear-gradient(135deg, var(--cafe-gradient-start), var(--cafe-gradient-end)) !important;
+}
+
+    .modal-header.bg-danger {
+      background: linear-gradient(135deg, #dc3545, #c82333) !important;
+    }
+
+    /* Alert - Café Theme */
+    .alert-success {
+      background: linear-gradient(135deg, rgba(40, 167, 69, 0.1), rgba(32, 201, 151, 0.1));
+      border-left: 4px solid #28a745;
+      border-radius: 12px;
+    }
+
+    .alert-danger {
+      background: linear-gradient(135deg, rgba(220, 53, 69, 0.1), rgba(200, 35, 51, 0.1));
+      border-left: 4px solid #dc3545;
+      border-radius: 12px;
+    }
+
+    .alert-warning {
+      background: linear-gradient(135deg, rgba(255, 193, 7, 0.15), rgba(255, 171, 0, 0.15));
+      border-left: 4px solid #ffc107;
+      border-radius: 12px;
+    }
+
+    /* Pagination - Café Theme */
+    .pagination-modern .page-link {
+      color: var(--cafe-primary);
+      border-color: var(--cafe-accent);
+      border-radius: 8px;
+      margin: 0 0.2rem;
+    }
+
+    .pagination-modern .page-link:hover {
+      background: linear-gradient(135deg, var(--cafe-gradient-start), var(--cafe-gradient-end));
+      color: #fff;
+      border-color: var(--cafe-primary);
+    }
+
+    .pagination-modern .page-item.active .page-link {
+      background: linear-gradient(135deg, var(--cafe-gradient-start), var(--cafe-gradient-end));
+      border-color: var(--cafe-primary);
+    }
+
+    /* Empty State Icons */
+    .text-muted i {
+      color: var(--cafe-accent) !important;
+    }
+
+    /* Modal Content - Café Theme */
+    .modal-content {
+      border-radius: 20px;
+    }
+
+    .modal-footer.bg-light {
+      background: var(--cafe-cream) !important;
+    }
+
+    /* Secondary Badge */
+    .badge.bg-secondary {
+      background: linear-gradient(135deg, var(--cafe-accent), var(--cafe-secondary)) !important;
+    }
+  </style>
+</head>
+<body class="bg-light ingredient-page">
+<div th:replace="fragments/header :: header"></div>
+<div th:replace="fragments/sidebar :: sidebar"></div>
+
+  <div class="container-fluid py-4">
+    <div class="gradient-header">
+      <div class="row align-items-center">
+        <div class="col-md-8">
+          <h1 class="mb-2"><i class="fas fa-coffee me-3"></i>Café Ingredient Inventory</h1>
+          <p class="mb-0 opacity-75">Track your café ingredients with real-time stock monitoring</p>
+        </div>
+        <div class="col-md-4 text-md-end mt-3 mt-md-0">
+          <div class="stats-card d-inline-block text-center">
+            <h4 class="mb-1" th:text="${#lists.size(ingObj)}">0</h4>
+            <small>Total Ingredients</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Bar -->
+    <div class="row mb-4">
+      <div class="col-md-8">
+        <form id="searchForm" class="input-group" autocomplete="off">
+          <span class="input-group-text bg-white border-end-0">
+            <i class="fas fa-search text-muted"></i>
+          </span>
+          <input type="text" id="searchInput" name="q" class="form-control search-box" placeholder="Search ingredients by name...">
+        </form>
+      </div>
+      <div class="col-md-4 text-md-end mt-3 mt-md-0">
+        <div class="btn-group" role="group">
+          <button id="btnAll" type="button" class="btn btn-outline-secondary btn-custom active" onclick="filterStock('all', this)">
+            <i class="fas fa-list me-2"></i>All
+          </button>
+          <button type="button" class="btn btn-outline-danger btn-custom" onclick="filterStock('out', this)">
+            <i class="fas fa-exclamation-triangle me-2"></i>Out of Stock
+          </button>
+          <button type="button" class="btn btn-outline-warning btn-custom" onclick="filterStock('low', this)">
+            <i class="fas fa-exclamation-circle me-2"></i>Low Stock
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="row">
+      <div class="col-12">
+        <div class="card stock-card table-custom">
+          <div class="card-body p-0">
+
+            <!-- Alerts -->
+            <div th:if="${msg}" class="alert alert-success alert-dismissible fade show m-3 rounded-3">
+              <i class="fas fa-check-circle me-2"></i>
+              <span th:text="${msg}"></span>
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            <div th:if="${errorMsg}" class="alert alert-danger alert-dismissible fade show m-3 rounded-3">
+              <i class="fas fa-exclamation-triangle me-2"></i>
+              <span th:text="${errorMsg}"></span>
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+
+            <!-- Table -->
+            <div class="table-responsive" th:if="${!#lists.isEmpty(ingObj)}">
+              <table class="table table-hover mb-0" id="ingredientsTable">
+                <thead class="bg-dark text-white">
+                  <tr>
+                    <th class="py-3 ps-4">#</th>
+                    <th class="py-3">Ingredient</th>
+                    <th class="py-3 text-center">Stock Level</th>
+                    <th class="py-3 text-center">Status</th>
+                    <th class="py-3 text-center">Stock Progress</th>
+                    <th class="py-3 text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr th:each="obj, no : ${ingObj}"
+                      class="ingredient-row"
+                      th:classappend="${obj.stockQty == 0 ? ' stock-out' : (obj.stockQty < 10 ? ' stock-low' : ' stock-good')}"
+                      th:attr="data-stock=${obj.stockQty != null ? obj.stockQty : 0}">
+                    <td class="py-3 ps-4">
+                      <span class="badge bg-secondary rounded-pill" th:text="${no.count}">1</span>
+                    </td>
+                    <td class="py-3">
+                      <div class="d-flex align-items-center">
+                        <div class="ingredient-icon me-3"><i class="fas fa-mug-saucer"></i></div>
+                        <div><h6 class="mb-0" th:text="${obj.name}" th:attr="data-name=${obj.name}">Ingredient</h6></div>
+                      </div>
+                    </td>
+
+                    <td class="py-3 text-center">
+                      <h5 class="mb-0">
+                        <span class="badge status-badge"
+                              th:class="${obj.stockQty == 0 ? 'danger' : (obj.stockQty < 10 ? 'warning text-dark' : 'success')}"
+                              th:text="${obj.stockQty != null ? obj.stockQty : 0}">0</span>
+                      </h5>
+                    </td>
+                    <td class="py-3 text-center">
+                      <span th:if="${obj.stockQty == 0}" class="badge bg-danger status-badge"><i class="fas fa-times-circle me-1"></i>Out of Stock</span>
+                      <span th:if="${obj.stockQty > 0 && obj.stockQty < 10}" class="badge bg-warning text-dark status-badge"><i class="fas fa-exclamation-circle me-1"></i>Low Stock</span>
+                      <span th:if="${obj.stockQty >= 10}" class="badge bg-success status-badge"><i class="fas fa-check-circle me-1"></i>In Stock</span>
+                    </td>
+                    <td class="py-3">
+                      <div class="px-3">
+                        <div class="progress progress-thin mb-1">
+                          <div class="progress-bar"
+                               th:class="${obj.stockQty == 0 ? 'bg-danger' : (obj.stockQty < 10 ? 'bg-warning' : 'bg-success')}"
+                               th:style="'width: ' + ${obj.stockQty > 50 ? 100 : (obj.stockQty * 2)} + '%'">
+                          </div>
+                        </div>
+                        <small class="text-muted"><span th:text="${obj.stockQty != null ? obj.stockQty : 0}">0</span> units</small>
+                      </div>
+                    </td>
+                    <td class="py-3 text-center">
+                      <div class="btn-group btn-group-sm" role="group">
+                        <button type="button"
+                                class="btn btn-outline-primary btn-custom btn-edit-ingredient"
+                                data-bs-toggle="tooltip" title="Edit Ingredient"
+                                th:attr="data-id=${obj.id}, data-name=${obj.name}">
+                          <i class="fas fa-edit"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-danger btn-custom"
+                                data-bs-toggle="modal"
+                                th:data-bs-target="'#deleteModal' + ${obj.id}"
+                                data-bs-tooltip="tooltip" title="Delete Ingredient">
+                          <i class="fas fa-trash"></i>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="d-flex justify-content-between align-items-center mt-3 px-3 pb-3">
+                <div class="text-muted" id="pageInfo">Showing 0 to 0 of 0 entries</div>
+                <nav><ul class="pagination pagination-modern mb-0" id="pager"></ul></nav>
+              </div>
+            </div>
+
+            <div id="noResults" class="text-center py-5 d-none">
+              <div class="mb-4"><i class="fas fa-search-minus text-muted" style="font-size:4rem;"></i></div>
+              <h4 class="text-muted mb-3">No matching ingredients found</h4>
+              <p class="text-muted mb-0">Try a different keyword or clear the filters.</p>
+            </div>
+
+            <div class="text-center py-5" th:if="${#lists.isEmpty(ingObj)}">
+              <div class="mb-4"><i class="fas fa-mug-hot text-muted" style="font-size:4rem;"></i></div>
+              <h4 class="text-muted mb-3">No ingredients found</h4>
+              <p class="text-muted mb-4">Start by adding your first café ingredient to begin inventory tracking</p>
+              <a th:href="@{/ingredient/ing-add}" class="btn btn-primary btn-custom">
+                <i class="fas fa-plus me-2"></i>Add First Ingredient
+              </a>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" id="openAddModalFab"
+          class="btn btn-success floating-btn d-none d-md-flex align-items-center justify-content-center"
+          data-bs-toggle="tooltip" title="Add New Ingredient">
+    <i class="fas fa-plus"></i>
+  </button>
+
+  <!-- Delete Modals -->
+  <div th:each="obj : ${ingObj}">
+    <div class="modal fade" th:id="'deleteModal' + ${obj.id}" tabindex="-1"
+         th:aria-labelledby="'deleteModalLabel' + ${obj.id}" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+          <div class="modal-header bg-danger text-white">
+            <h5 class="modal-title" th:id="'deleteModalLabel' + ${obj.id}">
+              <i class="fas fa-exclamation-triangle me-2"></i>Confirm Delete
+            </h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body p-4">
+            <div class="text-center mb-4">
+<div class="ingredient-icon mx-auto mb-3" style="width:60px;height:60px; font-size:1.5rem;"><i class="fas fa-mug-saucer"></i></div>
+              <h5 th:text="${obj.name}">Ingredient</h5>
+            </div>
+            <div class="alert alert-warning">
+              <h6><i class="fas fa-info-circle me-2"></i>Deletion Details:</h6>
+              <ul class="mb-0">
+                <li><strong>Name:</strong> <span th:text="${obj.name}">Name</span></li>
+                <li><strong>Current Stock:</strong> <span th:text="${obj.stockQty}">0</span> units</li>
+              </ul>
+            </div>
+            <p class="text-danger mb-0"><i class="fas fa-exclamation-triangle me-2"></i><strong>Warning:</strong> This action cannot be undone. This ingredient may be used in purchase orders.</p>
+          </div>
+          <div class="modal-footer bg-light">
+            <button type="button" class="btn btn-secondary btn-custom" data-bs-dismiss="modal">
+              <i class="fas fa-times me-2"></i>Cancel
+            </button>
+            <form th:action="@{/ingredient/ing-delete(id=${obj.id})}" method="post" style="display:inline">
+              <button type="submit" class="btn btn-danger btn-custom">
+                <i class="fas fa-trash me-2"></i>Delete Ingredient
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Modal -->
+  <div class="modal fade" id="editIngredientModal" tabindex="-1" aria-labelledby="editIngredientLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title" id="editIngredientLabel"><i class="fas fa-edit me-2"></i>Edit Ingredient</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <form th:action="@{/ingredient/ing-update}" method="post" id="editIngredientForm">
+          <input type="hidden" name="id" id="editIngredientId">
+          <div class="modal-body">
+            <div class="mb-3">
+              <label for="editIngredientName" class="form-label">Ingredient Name</label>
+              <input type="text" class="form-control" id="editIngredientName" name="name" required minlength="2" maxlength="100">
+              <div class="invalid-feedback">Name is already exist!</div>
+            </div>
+          </div>
+          <div class="modal-footer bg-light">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" id="editSubmitBtn" class="btn btn-primary btn-custom">
+              <span class="btn-text"><i class="fas fa-save me-2"></i>Update</span>
+              <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Modal -->
+  <div class="modal fade" id="addIngredientModal" tabindex="-1" aria-labelledby="addIngredientLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title" id="addIngredientLabel"><i class="fas fa-plus me-2"></i>Add Ingredient</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <form th:action="@{/ingredient/ing-add}" method="post" id="addIngredientForm">
+          <div class="modal-body">
+            <div class="mb-3">
+              <label for="ingredientName" class="form-label">Ingredient Name</label>
+              <input type="text" class="form-control" id="ingredientName" name="name" placeholder="e.g., Coffee Beans, Sugar, Milk" required minlength="2" maxlength="100">
+              <div class="invalid-feedback">Name is already exist!</div>
+            </div>
+          </div>
+          <div class="modal-footer bg-light">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" id="addSubmitBtn" class="btn btn-success btn-custom">
+              <span class="btn-text"><i class="fas fa-save me-2"></i>Save</span>
+              <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script th:src="@{/js/ingredient-list.js}"></script>
+</body>
+</html>

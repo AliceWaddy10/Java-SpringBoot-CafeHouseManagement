@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <title>Order Details</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+
+  <style>
+    /* ===== Layout variables ===== */
+    :root{
+      --sidebar-width: 240px;
+      --header-height: 64px;
+      --cafe-primary: #A65E2E;
+      --cafe-dark: #4E3B31;
+      --cafe-light: #C69C6D;
+    }
+
+    /* ===== Global offsets so content isn't hidden ===== */
+    html, body { height: 100%; }
+    body{
+      padding-left: var(--sidebar-width);
+      padding-top: var(--header-height);
+      overflow-x: hidden;
+      background-color: #f8f9fa;
+    }
+
+    /* ===== Fixed header (fragment container) ===== */
+    .app-header{
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: var(--header-height);
+      z-index: 1040;
+      background: #fff;
+      border-bottom: 1px solid rgba(0,0,0,.08);
+      display: flex; align-items: center;
+    }
+
+    /* ===== Fixed sidebar (fragment container) ===== */
+    #app-sidebar.sidebar{
+      position: fixed;
+      top: var(--header-height);
+      left: 0;
+      width: var(--sidebar-width);
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      z-index: 1030;
+      background: linear-gradient(to right, #4E3B31, #A65E2E);
+      color: #fff;
+    }
+
+    /* ===== Sidebar links ===== */
+    #app-sidebar .nav-link{
+      color:#fff;
+      display:flex;
+      align-items:center;
+      margin: 0 12px 8px;
+      padding:10px 12px;
+      border-radius:6px;
+      text-decoration:none;
+      white-space: nowrap;
+      max-width: calc(var(--sidebar-width) - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 20px;
+    }
+    #app-sidebar .nav-link:hover{
+      background-color:#A67B5B !important;
+      transform: none;
+      transition: background-color .2s ease;
+    }
+    #app-sidebar .nav-link.active{
+      background: linear-gradient(to right, #9C6F44, #C69C6D) !important;
+    }
+
+    /* ===== Thin scrollbar (optional) ===== */
+    #app-sidebar { scrollbar-width: thin; scrollbar-color: #6F4E37 transparent; }
+    #app-sidebar::-webkit-scrollbar { width: 6px; }
+    #app-sidebar::-webkit-scrollbar-track { background: transparent; }
+    #app-sidebar::-webkit-scrollbar-thumb { background-color: #6F4E37; border-radius: 3px; }
+
+    /* ===== Content wrapper ===== */
+    .app-content{
+       padding: 2rem 1.5rem 3rem;
+       min-height: calc(100vh - var(--header-height));
+    }
+
+    /* ===== Back Button Styling ===== */
+    .page-navigation { margin-bottom: 1.5rem; }
+
+    .btn-back {
+      background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe-primary) 100%);
+      border: none;
+      padding: 0.625rem 1.5rem;
+      font-weight: 500;
+      border-radius: 8px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      color: #fff;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .btn-back:hover {
+      background: linear-gradient(135deg, #3d2f26 0%, #8b4e25 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(166, 94, 46, 0.3);
+      color: #fff;
+    }
+
+    /* ===== Order Details Card Styling ===== */
+    .order-card {
+      border-radius: 12px;
+      box-shadow: 0 0.125rem 0.5rem rgba(0, 0, 0, 0.075);
+      border: none;
+      overflow: hidden;
+    }
+
+    .order-card-header {
+      background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe-primary) 100%);
+      border-bottom: 3px solid var(--cafe-light);
+      padding: 1.75rem 2rem;
+    }
+
+    .order-card-body {
+      padding: 2rem;
+      background: #fff;
+    }
+
+    .order-info-section {
+      background-color: #f8f9fa;
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      border-left: 4px solid var(--cafe-primary);
+    }
+
+    .info-label {
+      color: #6c757d;
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.25rem;
+    }
+
+    .info-value {
+      color: #212529;
+      font-size: 1rem;
+      font-weight: 500;
+    }
+
+    /* ===== Table Styling ===== */
+    .items-table {
+      margin-top: 1.5rem;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05);
+    }
+
+    .items-table thead {
+      background: linear-gradient(to right, var(--cafe-dark), var(--cafe-primary));
+    }
+
+    .items-table thead th {
+      color: #fff;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.875rem;
+      letter-spacing: 0.5px;
+      padding: 1rem;
+      border: none;
+    }
+
+    .items-table tbody td {
+      padding: 1rem;
+      vertical-align: middle;
+      border-color: #e9ecef;
+    }
+
+    .items-table tbody tr:hover {
+      background-color: #f8f9fa;
+      transition: background-color 0.2s ease;
+    }
+
+    .items-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .item-name {
+      font-weight: 500;
+      color: #212529;
+    }
+
+    /* ===== Summary Section ===== */
+    .order-summary {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-top: 2rem;
+      border: 2px dashed rgba(166, 94, 46, 0.3);
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.5rem 0;
+      font-size: 1rem;
+    }
+
+    .summary-row.total {
+      border-top: 2px solid var(--cafe-primary);
+      margin-top: 0.75rem;
+      padding-top: 1rem;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--cafe-primary);
+    }
+
+    .summary-label { font-weight: 500; color: #495057; }
+    .summary-value { font-weight: 600; color: #212529; }
+
+    /* ===== Badge Styling ===== */
+    .order-type-badge {
+      display: inline-block;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.875rem;
+      letter-spacing: 0.5px;
+    }
+    .badge-takeaway { background-color: #ffc107; color: #000; }
+    .badge-dinein  { background-color: #198754; color: #fff; }
+
+    /* ===== Icon Styling ===== */
+    .info-icon { color: var(--cafe-primary); margin-right: 0.5rem; font-size: 1.1rem; }
+
+    /* ===== Print Button in Header ===== */
+    .btn-print-header {
+      background-color: rgba(255, 255, 255, 0.2);
+      border: 2px solid rgba(255, 255, 255, 0.5);
+      color: #fff;
+      padding: 0.5rem 1.25rem;
+      font-weight: 500;
+      border-radius: 6px;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .btn-print-header:hover {
+      background-color: rgba(255, 255, 255, 0.3);
+      border-color: rgba(255, 255, 255, 0.8);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    /* ===== Responsive: off-canvas sidebar on ≤992px ===== */
+    @media (max-width: 992px){
+      body{ padding-left: 0; padding-top: var(--header-height); }
+      body.sidebar-open{ overflow: hidden; }
+
+      #app-sidebar{
+        transform: translateX(-100%);
+        transition: transform .25s ease;
+        top: var(--header-height);
+        width: min(82vw, 320px);
+        height: calc(100dvh - var(--header-height));
+        box-shadow: 0 0 0 9999px rgba(0,0,0,.35);
+      }
+      body.sidebar-open #app-sidebar{ transform: translateX(0); }
+
+      .app-content { padding: 1.5rem 1rem 2rem; }
+      .order-card-body { padding: 1.5rem; }
+      .order-info-section { padding: 1rem; }
+
+      .order-card-header .d-flex { gap: 0.75rem; }
+    }
+
+    @media (max-width: 576px) {
+      .order-card-header { padding: 1.25rem 1rem; }
+      .items-table { font-size: 0.875rem; }
+      .items-table thead th,
+      .items-table tbody td { padding: 0.75rem 0.5rem; }
+      .summary-row { font-size: 0.9rem; }
+      .summary-row.total { font-size: 1.1rem; }
+
+      .btn-print-header {
+        padding: 0.5rem 1rem;
+        font-size: 0.875rem;
+      }
+
+      .order-type-badge {
+        font-size: 0.75rem;
+        padding: 0.4rem 0.75rem;
+      }
+    }
+
+    /* ===== Print Media Query ===== */
+    @media print {
+      body { padding-left: 0; padding-top: 0; }
+
+      .app-header,
+      #app-sidebar,
+      .page-navigation,
+      .btn-print-header {
+        display: none !important;
+      }
+
+      .order-card {
+        box-shadow: none;
+        border: 1px solid #dee2e6;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header + Sidebar fragments -->
+  <div th:replace="fragments/header :: header" class="app-header"></div>
+  <div th:replace="fragments/sidebar :: sidebar" id="app-sidebar" class="sidebar"></div>
+
+  <!-- Page content -->
+  <main class="app-content container-fluid">
+    <div class="row justify-content-center">
+      <div class="col-12 col-lg-10 col-xl-9">
+
+        <!-- Back Button Navigation -->
+        <div class="page-navigation">
+          <a th:href="@{/admin/orders/list}" class="btn btn-back">
+            <i class="fas fa-arrow-left me-2"></i>Back to Orders
+          </a>
+        </div>
+
+        <!-- Order Details Card -->
+        <div class="card order-card">
+
+          <!-- Card Header with Print Button -->
+          <div class="order-card-header">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+              <div class="flex-grow-1">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <div>
+                    <h3 class="text-white mb-1 fw-bold">
+                      <i class="fas fa-receipt me-2"></i>Order Details
+                    </h3>
+                    <p class="text-white-50 mb-0">Order #<span th:text="${order.id}">1</span></p>
+                  </div>
+                  <button class="btn btn-print-header" onclick="window.print()">
+                    <i class="fas fa-print me-2"></i>Print
+                  </button>
+                </div>
+                <div>
+                  <span class="order-type-badge"
+                        th:classappend="${order.takeaway} ? 'badge-takeaway' : 'badge-dinein'"
+                        th:text="${order.takeaway} ? 'TAKEAWAY' : 'DINE-IN'">
+                    DINE-IN
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card Body -->
+          <div class="order-card-body">
+
+            <!-- Order Information Section -->
+            <div class="order-info-section">
+              <div class="row g-3">
+                <div class="col-md-4">
+                  <div class="info-label">
+                    <i class="fas fa-utensils info-icon"></i>Table Number
+                  </div>
+                  <div class="info-value">Table <span th:text="${order.tableId}">1</span></div>
+                </div>
+                <div class="col-md-4">
+                  <div class="info-label">
+                    <i class="fas fa-calendar-alt info-icon"></i>Order Date
+                  </div>
+                  <div class="info-value">
+                    <span th:text="${order.orderTime != null} ? ${#dates.format(order.orderTime, 'dd-MM-yyyy')} : '-'">-</span>
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <div class="info-label">
+                    <i class="fas fa-clock info-icon"></i>Order Time
+                  </div>
+                  <div class="info-value">
+                    <span th:text="${order.orderTime != null} ? ${#dates.format(order.orderTime, 'h:mm a')} : '-'">-</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Order Items Table -->
+            <div class="table-responsive items-table">
+              <table class="table table-hover mb-0">
+                <thead>
+                  <tr>
+                    <th class="order-card-header" style="width: 60px;">#</th>
+                    <th class="order-card-header">Item Name</th>
+                    <th style="width: 100px;" class="text-center order-card-header">Quantity</th>
+                    <th style="width: 150px;" class="text-end order-card-header">Unit Price</th>
+                    <th style="width: 150px;" class="text-end order-card-header">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr th:each="item, stat : ${order.items}">
+                    <td class="text-muted fw-semibold" th:text="${stat.count}">1</td>
+                    <td>
+                      <span class="item-name" th:text="${item.menuName}">Coffee</span>
+                    </td>
+                    <td class="text-center">
+                      <span class="badge bg-secondary rounded-pill" th:text="${item.quantity}">2</span>
+                    </td>
+                    <td class="text-end text-muted" th:text="${#numbers.formatDecimal(item.price,0,'COMMA',0,'POINT')} + ' MMK'">0 MMK</td>
+                    <td class="text-end fw-semibold" th:text="${#numbers.formatDecimal(item.price * item.quantity,0,'COMMA',0,'POINT')} + ' MMK'">0 MMK</td>
+                  </tr>
+                  <tr th:if="${#lists.isEmpty(order.items)}">
+                    <td colspan="5" class="text-center text-muted py-4">
+                      <i class="fas fa-inbox fa-2x mb-2 d-block"></i>
+                      No items in this order
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Order Summary (Tax removed; Total equals Subtotal) -->
+            <div class="order-summary">
+              <div class="summary-row">
+                <span class="summary-label">Subtotal:</span>
+                <span class="summary-value" th:text="${#numbers.formatDecimal(subtotal,0,'COMMA',0,'POINT')} + ' MMK'">0 MMK</span>
+              </div>
+              <div class="summary-row total">
+                <span>TOTAL AMOUNT:</span>
+                <!-- Make the total match the subtotal (no tax) -->
+                <span th:text="${#numbers.formatDecimal(subtotal,0,'COMMA',0,'POINT')} + ' MMK'">0 MMK</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Optional: add a toggle button with id="sidebarToggle" inside your header fragment -->
+  <script>
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('#sidebarToggle')) {
+        document.body.classList.toggle('sidebar-open');
+      }
+    });
+  </script>
+</body>
+</html>

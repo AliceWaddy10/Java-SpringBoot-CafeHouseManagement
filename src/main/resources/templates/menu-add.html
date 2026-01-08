@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Menu - CafeHouse</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+
+    <style>
+        :root {
+            --sidebar-width: 250px;
+            --header-height: 64px;
+            --cafe-primary: #A65E2E;
+            --cafe-dark: #4E3B31;
+            --cafe-light: #C69C6D;
+        }
+
+        html, body {
+            background: #f8f9fa;
+            font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        .main-content {
+            padding: 2rem 1.5rem 3rem;
+            padding-top: calc(var(--header-height) + 2rem);
+            min-height: 100vh;
+        }
+
+        @media (max-width: 992px) {
+            .main-content {
+                padding: 1.5rem 1rem 2rem;
+                padding-top: calc(var(--header-height) + 1.5rem);
+            }
+        }
+
+        /* Page Header */
+        .page-header {
+            background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe-primary) 100%);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 24px rgba(166, 94, 46, 0.2);
+            color: white;
+        }
+
+        .page-title {
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .page-subtitle {
+            margin: 0.75rem 0 0 0;
+            opacity: 0.9;
+            font-size: 1rem;
+        }
+
+        /* Form Card */
+        .form-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            margin: 0 auto;
+        }
+
+        .form-card-header {
+            background: linear-gradient(to right, var(--cafe-dark), var(--cafe-primary));
+            padding: 1.25rem 2rem;
+            border-bottom: 3px solid var(--cafe-light);
+        }
+
+        .form-card-title {
+            color: white;
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .form-card-body {
+            padding: 2rem;
+        }
+
+        /* Alert */
+        .alert {
+            border-radius: 10px;
+            border: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Form Labels & Inputs */
+        .form-label {
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .form-label i {
+            color: var(--cafe-primary);
+        }
+
+        .form-control, .form-select {
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            transition: all 0.2s ease;
+            font-size: 1rem;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--cafe-primary);
+            box-shadow: 0 0 0 0.2rem rgba(166, 94, 46, 0.15);
+        }
+
+        /* Validation States */
+        .is-valid {
+            border-color: #198754 !important;
+        }
+
+        .is-invalid {
+            border-color: #dc3545 !important;
+            background-color: #fff5f5;
+        }
+
+        .valid-feedback, .invalid-feedback {
+            display: block;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+
+        .valid-feedback {
+            color: #198754;
+        }
+
+        .invalid-feedback {
+            color: #dc3545;
+        }
+
+        /* File Upload Section */
+        .file-upload-wrapper {
+            position: relative;
+        }
+
+        .file-upload-input {
+            border: 2px dashed var(--cafe-primary);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            background: linear-gradient(135deg, rgba(166, 94, 46, 0.03) 0%, rgba(166, 94, 46, 0.08) 100%);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .file-upload-input:hover {
+            background: linear-gradient(135deg, rgba(166, 94, 46, 0.08) 0%, rgba(166, 94, 46, 0.15) 100%);
+            border-color: var(--cafe-dark);
+        }
+
+        .file-upload-icon {
+            font-size: 3rem;
+            color: var(--cafe-primary);
+            margin-bottom: 1rem;
+        }
+
+        .file-upload-text {
+            color: #495057;
+            font-weight: 500;
+        }
+
+        /* Image Preview Styles */
+        .image-preview {
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .image-preview img {
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+            max-height: 200px;
+            object-fit: cover;
+        }
+
+        .image-preview img:hover {
+            border-color: var(--cafe-primary);
+        }
+
+        /* Ingredients Section */
+        .ingredients-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1rem;
+            max-height: 500px;
+            overflow-y: auto;
+            padding: 0.5rem;
+        }
+
+        .ingredient-card {
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 1rem;
+            background: white;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .ingredient-card:hover {
+            border-color: var(--cafe-light);
+            background: linear-gradient(135deg, rgba(166, 94, 46, 0.03) 0%, rgba(166, 94, 46, 0.08) 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .ingredient-card.selected {
+            border-color: var(--cafe-primary);
+            background: linear-gradient(135deg, rgba(166, 94, 46, 0.1) 0%, rgba(166, 94, 46, 0.15) 100%);
+        }
+
+        .ingredient-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .ingredient-name {
+            font-weight: 600;
+            color: #212529;
+            margin-bottom: 0.25rem;
+        }
+
+        .ingredient-stock {
+            font-size: 0.85rem;
+            color: #6c757d;
+        }
+
+        .stock-badge {
+            padding: 0.25rem 0.6rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .stock-high {
+            background-color: #d1e7dd;
+            color: #0a3622;
+        }
+
+        .stock-low {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+
+        .stock-out {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: #6c757d;
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            color: #dee2e6;
+            margin-bottom: 1rem;
+        }
+
+        /* Action Buttons */
+        .form-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 1.5rem;
+            border-top: 2px solid #f1f3f5;
+            margin-top: 1.5rem;
+        }
+
+        .btn-back {
+            background-color: #6c757d;
+            border: none;
+            color: white;
+            padding: 0.75rem 2rem;
+            font-weight: 600;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+
+        .btn-back:hover {
+            background-color: #5a6268;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3);
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe-primary) 100%);
+            border: none;
+            color: white;
+            padding: 0.75rem 2rem;
+            font-weight: 600;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-submit:hover {
+            background: linear-gradient(135deg, #3d2f26 0%, #8b4e25 100%);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(166, 94, 46, 0.3);
+        }
+
+        .btn-submit:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Section Dividers */
+        .section-divider {
+            border-top: 2px solid #f1f3f5;
+            margin: 2rem 0;
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--cafe-dark);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-title i {
+            color: var(--cafe-primary);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .form-card-body {
+                padding: 1.5rem;
+            }
+
+            .ingredients-section {
+                grid-template-columns: 1fr;
+            }
+
+            .form-actions {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .btn-back, .btn-submit {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .page-header {
+                padding: 1.5rem;
+            }
+
+            .page-title {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header and Sidebar -->
+    <div th:replace="fragments/header :: header"></div>
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <div class="main-content">
+        <!-- Page Header -->
+        <div class="page-header">
+            <div>
+                <h2 class="page-title">
+                    <i class="fas fa-plus-circle"></i>
+                    Add New Menu Item
+                </h2>
+                <p class="page-subtitle">Create a new menu item with ingredients and pricing</p>
+            </div>
+        </div>
+
+        <!-- Form Card -->
+        <div class="form-card">
+            <div class="form-card-header">
+                <h5 class="form-card-title">
+                    <i class="fas fa-utensils"></i>
+                    Menu Information
+                </h5>
+            </div>
+            <div class="form-card-body">
+                <!-- Success/Error Messages -->
+                <div th:if="${successMsg}" class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <span th:text="${successMsg}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                <div th:if="${errorMsg}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <span th:text="${errorMsg}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <form th:action="@{/admin/menus/add}" th:object="${menu}" method="post" enctype="multipart/form-data" id="menuForm">
+                    <!-- Basic Information Section -->
+                    <div class="section-title">
+                        <i class="fas fa-info-circle"></i>
+                        Basic Information
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <label for="name" class="form-label">
+                                <i class="fas fa-tag"></i>
+                                Menu Name <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="name" name="name" th:field="*{name}" 
+                                   placeholder="Enter menu name" required minlength="2" maxlength="255">
+                            <div class="invalid-feedback">Please enter a valid menu name (2-255 characters).</div>
+                            <div class="valid-feedback">Menu name is available!</div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="price" class="form-label">
+                                <i class="fas fa-money-bill-wave"></i>
+                                Price (MMK) <span class="text-danger">*</span>
+                            </label>
+                            <input type="number" class="form-control" id="price" name="price" th:field="*{price}" 
+                                   step="0.01" min="0" placeholder="0.00" required>
+                            <div class="invalid-feedback">Please enter a valid price greater than 0.</div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <label for="category" class="form-label">
+                                <i class="fas fa-layer-group"></i>
+                                Category <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select" id="category" name="category" th:field="*{category}" required>
+                                <option value="">Select Category</option>
+                                <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.name}"></option>
+                            </select>
+                            <div class="invalid-feedback">Please select a category.</div>
+                        </div>
+                    </div>
+
+                    <div class="section-divider"></div>
+
+                    <!-- Photo Section -->
+                    <div class="section-title">
+                        <i class="fas fa-camera"></i>
+                        Menu Photo
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">
+                            <i class="fas fa-upload"></i>
+                            Upload Photo <span class="text-danger">*</span>
+                        </label>
+                        <div class="file-upload-wrapper">
+                            <label for="photos" class="file-upload-input">
+                                <div class="file-upload-icon">
+                                    <i class="fas fa-cloud-upload-alt"></i>
+                                </div>
+                                <div class="file-upload-text">
+                                    <strong>Click to browse</strong> or drag and drop
+                                </div>
+                                <small class="text-muted d-block mt-2">JPG, PNG or GIF (Max 5MB)</small>
+                            </label>
+                            <input type="file" class="d-none" id="photos" name="photos" accept="image/*" required>
+                        </div>
+                        <div class="invalid-feedback">Please upload a menu photo.</div>
+                    </div>
+
+                    <div class="section-divider"></div>
+
+                    <!-- Ingredients Section -->
+                    <div class="section-title">
+                        <i class="fas fa-list-check"></i>
+                        Select Ingredients
+                    </div>
+
+                    <div th:if="${!allIngredients.empty}" class="mb-4">
+                        <div class="ingredients-section">
+                            <div th:each="ingredient, iter : ${allIngredients}" 
+                                 class="ingredient-card"
+                                 onclick="toggleIngredient(this)">
+                                <div class="d-flex align-items-start gap-3">
+                                    <input class="ingredient-checkbox form-check-input mt-1" 
+                                           type="checkbox" 
+                                           th:id="'ingredient_' + ${ingredient.id}"
+                                           th:value="${ingredient.id}"
+                                           name="ingredientIds"
+                                           onclick="event.stopPropagation()">
+                                    <div class="flex-grow-1">
+                                        <div class="ingredient-name" th:text="${ingredient.name}">Ingredient Name</div>
+                                        <div class="ingredient-stock d-flex align-items-center gap-2">
+                                            <span>Stock:</span>
+                                            <span th:class="${ingredient.stockQty > 50} ? 'stock-badge stock-high' : 
+                                                           (${ingredient.stockQty > 0} ? 'stock-badge stock-low' : 'stock-badge stock-out')"
+                                                  th:text="${ingredient.stockQty} + ' units'">0 units</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div th:if="${allIngredients.empty}">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">
+                                <i class="fas fa-box-open"></i>
+                            </div>
+                            <p class="fw-semibold mb-1">No ingredients available</p>
+                            <p class="text-muted mb-0">Please add ingredients first before creating menu items</p>
+                        </div>
+                    </div>
+
+                    <!-- Form Actions -->
+                    <div class="form-actions">
+                        <a th:href="@{/admin/menus}" class="btn btn-back">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Menu List
+                        </a>
+                        <button type="submit" class="btn btn-submit" id="submitBtn">
+                            <i class="fas fa-save me-2"></i>Save Menu
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('menuForm');
+            const nameInput = document.getElementById('name');
+            const priceInput = document.getElementById('price');
+            const categoryInput = document.getElementById('category');
+            const fileInput = document.getElementById('photos');
+            const submitBtn = document.getElementById('submitBtn');
+            let isNameUnique = false;
+
+            // Real-time uniqueness check for menu name
+            nameInput.addEventListener('blur', function() {
+                const name = this.value.trim();
+                
+                if (name.length >= 2) {
+                    // Show loading state
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Checking...';
+                    
+                    // Check menu name uniqueness
+                    checkMenuNameUniqueness(name).then(isUnique => {
+                        if (!isUnique) {
+                            nameInput.classList.remove('is-valid');
+                            nameInput.classList.add('is-invalid');
+                            isNameUnique = false;
+                            
+                            // Show inline error message
+                            let errorDiv = nameInput.nextElementSibling;
+                            if (errorDiv && errorDiv.classList.contains('valid-feedback')) {
+                                errorDiv.style.display = 'none';
+                            }
+                            let invalidDiv = nameInput.nextElementSibling;
+                            if (invalidDiv && invalidDiv.classList.contains('invalid-feedback')) {
+                                invalidDiv.textContent = 'Menu name already exists. Please choose a different name.';
+                                invalidDiv.style.display = 'block';
+                            }
+                        } else {
+                            nameInput.classList.remove('is-invalid');
+                            nameInput.classList.add('is-valid');
+                            isNameUnique = true;
+                            
+                            // Show success message
+                            let validDiv = nameInput.nextElementSibling;
+                            if (validDiv && validDiv.classList.contains('valid-feedback')) {
+                                validDiv.style.display = 'block';
+                            }
+                            let invalidDiv = nameInput.nextElementSibling;
+                            if (invalidDiv && invalidDiv.classList.contains('invalid-feedback')) {
+                                invalidDiv.style.display = 'none';
+                            }
+                        }
+                        
+                        // Re-enable submit button
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = '<i class="fas fa-save me-2"></i>Save Menu';
+                    }).catch(() => {
+                        // If check fails, reset state
+                        nameInput.classList.remove('is-valid', 'is-invalid');
+                        isNameUnique = false;
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = '<i class="fas fa-save me-2"></i>Save Menu';
+                    });
+                } else {
+                    nameInput.classList.remove('is-valid', 'is-invalid');
+                    isNameUnique = false;
+                }
+            });
+
+            // Handle file upload display and preview
+            fileInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const fileName = file.name;
+                    const label = document.querySelector('.file-upload-text strong');
+                    label.textContent = fileName;
+                    
+                    // Validate file type and size
+                    const validTypes = ['image/jpeg', 'image/png', 'image/gif'];
+                    if (!validTypes.includes(file.type)) {
+                        showFileError('Please upload a valid image file (JPG, PNG, or GIF).');
+                        return;
+                    }
+                    
+                    if (file.size > 5 * 1024 * 1024) { // 5MB
+                        showFileError('Image file size must be less than 5MB.');
+                        return;
+                    }
+                    
+                    // Clear any previous errors
+                    fileInput.classList.remove('is-invalid');
+                    
+                    // Create image preview
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        // Remove existing preview if any
+                        const existingPreview = document.querySelector('.image-preview');
+                        if (existingPreview) {
+                            existingPreview.remove();
+                        }
+                        
+                        // Create preview element
+                        const previewDiv = document.createElement('div');
+                        previewDiv.className = 'image-preview mt-3';
+                        previewDiv.innerHTML = `
+                            <div class="card">
+                                <div class="card-body text-center">
+                                    <h6 class="card-title">Image Preview</h6>
+                                    <img src="${e.target.result}" 
+                                         class="img-fluid rounded" 
+                                         style="max-height: 200px; object-fit: cover;"
+                                         alt="Preview">
+                                    <p class="text-muted mt-2 mb-0">${fileName}</p>
+                                </div>
+                            </div>
+                        `;
+                        
+                        // Insert after file upload wrapper
+                        document.querySelector('.file-upload-wrapper').after(previewDiv);
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            function showFileError(message) {
+                fileInput.classList.add('is-invalid');
+                const errorDiv = fileInput.nextElementSibling;
+                if (errorDiv && errorDiv.classList.contains('invalid-feedback')) {
+                    errorDiv.textContent = message;
+                    errorDiv.style.display = 'block';
+                }
+                
+                // Remove file input value
+                fileInput.value = '';
+                
+                // Remove preview if exists
+                const existingPreview = document.querySelector('.image-preview');
+                if (existingPreview) {
+                    existingPreview.remove();
+                }
+                
+                // Reset upload text
+                const label = document.querySelector('.file-upload-text strong');
+                label.textContent = 'Click to browse';
+            }
+
+            // Form submission handler
+            form.addEventListener('submit', function(e) {
+                e.preventDefault(); // Stop default submission
+
+                // Get input values
+                const name = nameInput.value.trim();
+                const price = priceInput.value.trim();
+                const category = categoryInput.value;
+                const file = fileInput.files[0];
+                const selectedIngredients = document.querySelectorAll('.ingredient-checkbox:checked');
+
+                let errors = [];
+
+                if (!name) {
+                    errors.push('Menu name is required.');
+                }
+
+                if (!price || parseFloat(price) <= 0) {
+                    errors.push('Price must be greater than 0.');
+                }
+
+                if (!category) {
+                    errors.push('Please select a category.');
+                }
+
+                if (!file) {
+                    errors.push('Please upload a menu photo.');
+                } else {
+                    const validTypes = ['image/jpeg', 'image/png', 'image/gif'];
+                    if (!validTypes.includes(file.type)) {
+                        errors.push('Please upload a valid image file (JPG, PNG, or GIF).');
+                    }
+                    if (file.size > 5 * 1024 * 1024) {
+                        errors.push('Image file size must be less than 5MB.');
+                    }
+                }
+
+                if (selectedIngredients.length === 0) {
+                    errors.push('Please select at least one ingredient.');
+                }
+
+                if (errors.length > 0) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Validation Error',
+                        html: errors.join('<br>'),
+                        confirmButtonColor: '#A65E2E'
+                    });
+                    return false;
+                }
+
+                // Check uniqueness one more time before submission
+                if (!isNameUnique) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Duplicate Menu Name',
+                        text: 'Please choose a unique menu name before submitting.',
+                        confirmButtonColor: '#A65E2E'
+                    });
+                    return false;
+                }
+
+                // Show confirmation and submit
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: "Do you want to add this new menu item?",
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonColor: '#A65E2E',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: 'Yes, add it!',
+                    cancelButtonText: 'Cancel'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        // Show loading state
+                        submitBtn.disabled = true;
+                        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Saving...';
+                        form.submit();
+                    }
+                });
+            });
+
+            // Toggle ingredient card selection
+            function toggleIngredient(card) {
+                const checkbox = card.querySelector('.ingredient-checkbox');
+                checkbox.checked = !checkbox.checked;
+                
+                if (checkbox.checked) {
+                    card.classList.add('selected');
+                } else {
+                    card.classList.remove('selected');
+                }
+            }
+
+            // Initialize card states on page load
+            document.querySelectorAll('.ingredient-card').forEach(card => {
+                const checkbox = card.querySelector('.ingredient-checkbox');
+                if (checkbox.checked) {
+                    card.classList.add('selected');
+                }
+            });
+
+            // Auto-hide alerts after 5 seconds
+            setTimeout(() => {
+                const alerts = document.querySelectorAll('.alert');
+                alerts.forEach(alert => {
+                    const bsAlert = new bootstrap.Alert(alert);
+                    bsAlert.close();
+                });
+            }, 5000);
+
+            // Function to check menu name uniqueness
+            function checkMenuNameUniqueness(name) {
+                return new Promise((resolve, reject) => {
+                    // Make AJAX call to check menu name uniqueness
+                    fetch(`/menu/check-unique?name=${encodeURIComponent(name)}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            resolve(data.unique);
+                        })
+                        .catch(error => {
+                            console.error('Error checking menu name uniqueness:', error);
+                            reject(error);
+                        });
+                });
+            }
+
+            // Real-time validation for price
+            priceInput.addEventListener('input', function() {
+                const price = parseFloat(this.value);
+                if (price <= 0) {
+                    this.classList.add('is-invalid');
+                    this.classList.remove('is-valid');
+                } else {
+                    this.classList.remove('is-invalid');
+                    this.classList.add('is-valid');
+                }
+            });
+
+            // Real-time validation for category
+            categoryInput.addEventListener('change', function() {
+                if (this.value) {
+                    this.classList.remove('is-invalid');
+                    this.classList.add('is-valid');
+                } else {
+                    this.classList.add('is-invalid');
+                    this.classList.remove('is-valid');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

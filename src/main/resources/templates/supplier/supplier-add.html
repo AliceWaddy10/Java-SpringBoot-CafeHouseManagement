@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Supplier</title>
+    <style>
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input[type="text"], input[type="email"], textarea { 
+            width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; 
+        }
+        textarea { resize: vertical; height: 80px; }
+        .error { color: #dc3545; font-size: 14px; margin-top: 5px; }
+        .error-input { border-color: #dc3545; }
+        .btn { padding: 10px 15px; margin: 5px; text-decoration: none; border: none; cursor: pointer; }
+        .btn-primary { background-color: #007bff; color: white; }
+        .btn-secondary { background-color: #6c757d; color: white; }
+        .alert { padding: 10px; margin: 10px 0; border-radius: 4px; }
+        .alert-danger { background-color: #f8d7da; color: #721c24; }
+        .alert-success { background-color: #d4edda; color: #155724; }
+    </style>
+</head>
+<body>
+ <!-- Fixed header + sidebar fragments -->
+ <!--  <div th:replace="fragments/header :: header"></div>
+  <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+ -->
+    <div class="container">
+        <h3>Add Supplier</h3>
+        
+        <!-- Error Messages -->
+        <div th:if="${errorMsg}" class="alert alert-danger" th:text="${errorMsg}"></div>
+        
+        
+        <form th:action="@{/supplier/sup-add}" method="post" th:object="${supObj}">
+            <input type="hidden" th:field="*{id}">
+            
+            <div class="form-group">
+                <label for="name">Shop Name *</label>
+                <input type="text" th:field="*{name}" id="name"
+                       th:class="${#fields.hasErrors('name')} ? 'error-input' : ''">
+                <div th:if="${#fields.hasErrors('name')}" class="error" th:errors="*{name}"></div>
+            </div>
+            
+            <div class="form-group">
+                <label for="address">Address *</label>
+                <textarea th:field="*{address}" id="address"
+                         th:class="${#fields.hasErrors('address')} ? 'error-input' : ''"></textarea>
+                <div th:if="${#fields.hasErrors('address')}" class="error" th:errors="*{address}"></div>
+            </div>
+            
+            <div class="form-group">
+                <label for="phone">Phone *</label>
+                <input type="text" th:field="*{phone}" id="phone"
+                       th:class="${#fields.hasErrors('phone')} ? 'error-input' : ''">
+                <div th:if="${#fields.hasErrors('phone')}" class="error" th:errors="*{phone}"></div>
+            </div>
+            
+            <div class="form-group">
+                <label for="email">Email *</label>
+                <input type="email" th:field="*{email}" id="email"
+                       th:class="${#fields.hasErrors('email')} ? 'error-input' : ''">
+                <div th:if="${#fields.hasErrors('email')}" class="error" th:errors="*{email}"></div>
+            </div>
+            
+            <div class="form-group">
+                <button type="submit" class="btn btn-primary">Add Supplier</button>
+                <a th:href="@{/supplier/sup-list}" class="btn btn-secondary">Back to List</a>
+            </div>
+        </form>
+    </div>
+</body>
+</html>

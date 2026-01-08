@@ -1,0 +1,679 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Category Management - CafeHouse</title>
+
+<!-- Bootstrap CSS -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<!-- Font Awesome -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<!-- DataTables CSS -->
+<link href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css" rel="stylesheet">
+<link rel="stylesheet" th:href="@{/css/sidebar.css}">
+
+<style>
+  :root{
+    --sidebar-width: 250px;
+    --header-height: 64px;
+    --cafe-primary: #A65E2E;
+    --cafe-dark: #4E3B31;
+    --cafe-light: #C69C6D;
+  }
+
+  html, body{
+    overflow-x: hidden;
+    overflow-y: auto;
+    background-color: #f8f9fa;
+    font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  /* Fixed header */
+  #app-header{
+    position: fixed !important;
+    top: 0;
+    left: var(--sidebar-width);
+    right: 0;
+    height: var(--header-height);
+    margin-left: 0 !important;
+    width: auto !important;
+    background: #fff;
+    z-index: 1040;
+    display: flex;
+    align-items: center;
+    padding: 0 1rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,.05);
+  }
+
+  @media (max-width: 992px){ #app-header{ left: 0; } }
+
+  /* Main content */
+  .main-content{
+    padding: 2rem 1.5rem 3rem;
+    padding-top: calc(var(--header-height) + 2rem);
+    min-height: 100vh;
+  }
+
+  @media (max-width: 992px){
+    .main-content{
+      margin-left: 0;
+      padding: 1.5rem 1rem 2rem;
+      padding-top: calc(var(--header-height) + 1.5rem);
+    }
+  }
+
+  /* Page Header - Enhanced */
+  .dashboard-header{
+    background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe-primary) 100%);
+    color: white;
+    padding: 2rem;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(166, 94, 46, 0.3);
+    margin-bottom: 2rem;
+  }
+
+  .dashboard-header h2{
+    color: white;
+    font-size: 2rem;
+    font-weight: 700;
+    margin: 0;
+  }
+
+  .btn-add-category {
+    background: rgba(255, 255, 255, 0.2);
+    border: 2px solid rgba(255, 255, 255, 0.5);
+    color: white;
+    padding: 0.625rem 1.5rem;
+    font-weight: 600;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+  }
+
+  .btn-add-category:hover {
+    background: rgba(255, 255, 255, 0.3);
+    border-color: rgba(255, 255, 255, 0.8);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(255, 255, 255, 0.2);
+  }
+
+  /* Alerts */
+  .alert {
+    border-radius: 10px;
+    border: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .alert-success {
+    background: linear-gradient(135deg, #d1f4e0 0%, #a7f3d0 100%);
+    border-left: 4px solid #198754;
+    color: #065f46;
+  }
+
+  .alert-danger {
+    background: linear-gradient(135deg, #ffe0e0 0%, #ffcccc 100%);
+    border-left: 4px solid #dc3545;
+    color: #721c24;
+  }
+
+  /* Content Card */
+  .content-card{
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    margin-bottom: 2rem;
+  }
+
+  .content-card h4 {
+    color: var(--cafe-dark);
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+  }
+
+  /* Table Styling */
+  .table thead th{
+    background: linear-gradient(to right, var(--cafe-dark), var(--cafe-primary));
+    color: white;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
+    padding: 1rem 0.75rem;
+    border: none;
+    white-space: nowrap;
+  }
+
+  .table tbody td{
+    padding: 1rem 0.75rem;
+    vertical-align: middle;
+    border-color: #f1f3f5;
+  }
+
+  .table tbody tr{
+    transition: background-color 0.15s ease;
+  }
+
+  .table tbody tr:hover{
+    background: linear-gradient(135deg, rgba(166, 94, 46, 0.05) 0%, rgba(166, 94, 46, 0.1) 100%);
+  }
+
+  /* Status Badges */
+  .text-success { color: #198754 !important; font-weight: 600; }
+  .text-danger  { color: #dc3545 !important; font-weight: 600; }
+
+  /* Action Buttons */
+  .btn-group .btn { padding: 0.5rem 0.85rem; font-size: 0.875rem; font-weight: 500; border-radius: 0; transition: all 0.2s ease; }
+  .btn-group .btn:first-child { border-radius: 6px 0 0 6px; }
+  .btn-group .btn:last-child  { border-radius: 0 6px 6px 0; }
+
+  .btn-info {
+    background: linear-gradient(135deg, #0dcaf0 0%, #0891b2 100%);
+    border: none;
+    color: white;
+  }
+  .btn-info:hover {
+    background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(13, 202, 240, 0.3);
+    color: white;
+  }
+
+  .btn-warning {
+    background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+    border: none;
+    color: #000;
+  }
+  .btn-warning:hover {
+    background: linear-gradient(135deg, #ffb300 0%, #f57c00 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(255, 193, 7, 0.3);
+    color: #000;
+  }
+
+  .btn-danger {
+    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+    border: none;
+    color: white;
+  }
+  .btn-danger:hover {
+    background: linear-gradient(135deg, #bd2130 0%, #a71d2a 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
+    color: white;
+  }
+
+  /* Highlight */
+  .highlight{
+    background: linear-gradient(135deg, #fff3cd 0%, #ffe69c 100%);
+    padding: 0.1rem 0.25rem;
+    border-radius: 3px;
+  }
+
+  /* Empty State */
+  .empty-state { text-align: center; padding: 4rem 2rem; color: #6c757d; }
+  .empty-state i { font-size: 4rem; color: #dee2e6; margin-bottom: 1.5rem; }
+
+  /* Modal Styling */
+  .modal-content{
+    border: 0;
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    overflow: hidden;
+  }
+  .modal-header{
+    background: linear-gradient(to right, var(--cafe-dark), var(--cafe-primary));
+    color: white;
+    padding: 1.5rem;
+    border-bottom: 3px solid var(--cafe-light);
+  }
+  .modal-title { font-weight: 700; font-size: 1.25rem; }
+  .modal-body  { padding: 2rem; }
+  .modal-footer{ background-color: #f8f9fa; border-top: 1px solid #e9ecef; padding: 1.25rem 2rem; }
+
+  .modal .form-label { font-weight: 600; color: #495057; margin-bottom: 0.5rem; }
+  .modal .form-control { border: 2px solid #e9ecef; border-radius: 8px; padding: 0.75rem 1rem; transition: all 0.2s ease; }
+  .modal .form-control:focus { border-color: var(--cafe-primary); box-shadow: 0 0 0 0.2rem rgba(166, 94, 46, 0.15); }
+
+  .is-invalid { border-color: #dc3545 !important; background-color: #fff5f5; }
+  .is-invalid + .invalid-feedback{ display: block; color: #dc3545; font-size: 0.875rem; margin-top: 0.25rem; }
+
+  /* DataTables */
+  .dataTables_wrapper .dataTables_filter input {
+    border: 2px solid #e9ecef; border-radius: 8px; padding: 0.5rem 1rem; margin-left: 0.5rem; transition: border-color 0.2s ease;
+  }
+  .dataTables_wrapper .dataTables_filter input:focus {
+    border-color: var(--cafe-primary); outline: none; box-shadow: 0 0 0 0.2rem rgba(166, 94, 46, 0.15);
+  }
+  .dataTables_wrapper .dataTables_length select {
+    border: 2px solid #e9ecef; border-radius: 8px; padding: 0.5rem; margin: 0 0.5rem;
+  }
+  .dataTables_wrapper .dataTables_paginate .paginate_button {
+    padding: 0.5rem 0.85rem; margin: 0 2px; border-radius: 6px; border: 1px solid #dee2e6;
+  }
+  .dataTables_wrapper .dataTables_paginate .paginate_button.current {
+    background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe-primary) 100%); color: white !important; border-color: var(--cafe-primary);
+  }
+  .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+    background-color: var(--cafe-light); color: white !important; border-color: var(--cafe-primary);
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .dashboard-header h2 { font-size: 1.5rem; }
+    .btn-group { flex-direction: column; }
+    .btn-group .btn { border-radius: 6px !important; margin-bottom: 0.25rem; width: 100%; }
+    .table { font-size: 0.875rem; }
+  }
+  @media (max-width: 576px) {
+    .dashboard-header h2 { font-size: 1.25rem; }
+    .btn-add-category { width: 100%; margin-top: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header and Sidebar -->
+<div th:replace="fragments/header :: header"></div>
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+<div class="main-content">
+
+  <!-- Top bar with Add button -->
+  <div class="dashboard-header d-flex justify-content-between align-items-center flex-wrap">
+    <h2><i class="fas fa-folder me-2"></i>Category Management</h2>
+    <button id="btnOpenAdd" type="button" class="btn btn-add-category">
+      <i class="fa fa-plus me-2"></i>Add Category
+    </button>
+  </div>
+
+  <!-- Success/Error Messages -->
+  <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+    <i class="fas fa-check-circle me-2"></i>
+    <span th:text="${successMessage}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+    <i class="fas fa-exclamation-triangle me-2"></i>
+    <span th:text="${errorMessage}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+
+  <!-- Categories Table -->
+  <div class="content-card">
+    <h4><i class="fas fa-list me-2"></i>Categories List</h4>
+
+    <div th:if="${categories.empty}" class="empty-state">
+      <i class="fas fa-box-open"></i>
+      <h5 class="mt-3 mb-2">No Categories Found</h5>
+      <p class="text-muted mb-0">Use "Add Category" to create your first category.</p>
+    </div>
+
+    <div th:unless="${categories.empty}" class="table-responsive">
+      <table id="categoriesTable" class="table table-hover">
+        <thead>
+          <tr>
+            <th><i class="fas fa-hashtag me-2"></i>ID</th>
+            <th><i class="fas fa-tag me-2"></i>Category Name</th>
+            <th><i class="fas fa-toggle-on me-2"></i>Status</th>
+            <th style="width:230px;"><i class="fas fa-cogs me-2"></i>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="cat : ${categories}">
+            <td><strong th:text="${cat.id}"></strong></td>
+            <td th:text="${cat.name}"></td>
+            <td>
+              <span th:if="${cat.isDelete}" class="text-danger">
+                <i class="fas fa-times-circle me-1"></i>Deleted
+              </span>
+              <span th:unless="${cat.isDelete}" class="text-success">
+                <i class="fas fa-check-circle me-1"></i>Active
+              </span>
+            </td>
+            <td>
+              <div class="btn-group btn-group-sm" role="group">
+                <a th:href="@{/categories/category/{id}/menu(id=${cat.id})}" class="btn btn-info">
+                  <i class="fa fa-eye me-1"></i> View
+                </a>
+                <button type="button"
+                        class="btn btn-warning btn-edit"
+                        th:attr="data-id=${cat.id}, data-name=${cat.name}, data-deleted=${cat.isDelete}">
+                  <i class="fa fa-edit me-1"></i> Edit
+                </button>
+                <!-- NOTE: custom modal trigger, NO native confirm -->
+                <a th:href="@{/categories/delete/{id}(id=${cat.id})}"
+                   class="btn btn-danger js-delete">
+                  <i class="fa fa-trash me-1"></i> Delete
+                </a>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Modals ================= -->
+
+<!-- Add Category Modal -->
+<div class="modal fade" id="addCategoryModal" tabindex="-1" aria-labelledby="addCategoryLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="addCategoryLabel">
+          <i class="fa fa-plus me-2"></i>Add Category
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form th:action="@{/categories/save}" method="post" id="addCategoryForm">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label for="add-name" class="form-label">
+              <i class="fas fa-tag me-2"></i>Category Name *
+            </label>
+            <input type="text" id="add-name" name="name" class="form-control" 
+                   required minlength="2" maxlength="255" placeholder="e.g., Beverages">
+            <div class="invalid-feedback">Please enter a name (2–255 chars).</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+            <i class="fas fa-times me-2"></i>Cancel
+          </button>
+          <button type="submit" class="btn btn-primary">
+            <i class="fa fa-save me-2"></i>Save
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Category Modal -->
+<div class="modal fade" id="editCategoryModal" tabindex="-1" aria-labelledby="editCategoryLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="editCategoryLabel">
+          <i class="fa fa-edit me-2"></i>Edit Category
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form th:action="@{/categories/update}" method="post" id="editCategoryForm">
+        <input type="hidden" name="id" id="edit-id">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label for="edit-name" class="form-label">
+              <i class="fas fa-tag me-2"></i>Category Name *
+            </label>
+            <input type="text" id="edit-name" name="name" class="form-control" 
+                   required minlength="2" maxlength="255">
+            <div class="invalid-feedback">Please enter a name (2–255 chars).</div>
+          </div>
+          <div class="form-text" id="edit-status-note"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+            <i class="fas fa-times me-2"></i>Cancel
+          </button>
+          <button type="submit" class="btn btn-warning">
+            <i class="fa fa-save me-2"></i>Update
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal (custom, no ${cat.name}) -->
+<div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteConfirmLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header" style="background:linear-gradient(135deg,#8B4513,#C17A43);">
+        <h5 class="modal-title" id="deleteConfirmLabel">
+          <i class="fa-solid fa-triangle-exclamation me-2"></i>Confirm Delete
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-0" id="deleteConfirmText">
+          Are you sure you want to delete this category?
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          <i class="fa-solid fa-ban me-2"></i>Cancel
+        </button>
+        <button type="button" class="btn btn-danger" id="deleteConfirmOk">
+          <i class="fa-solid fa-trash-can me-2"></i>Delete
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+<script>
+$(function() {
+  // DataTable + highlight
+  const table = $('#categoriesTable').DataTable({
+    paging: true, searching: true, ordering: true, info: true,
+    lengthMenu: [5,10,25,50], pageLength: 10,
+    columnDefs: [{ orderable: false, targets: 3 }],
+    language: {
+      search: "🔍 Search:", lengthMenu: "Show _MENU_ entries",
+      info: "Showing _START_ to _END_ of _TOTAL_ categories",
+      paginate: { first: "First", last: "Last", next: "→", previous: "←" },
+      zeroRecords: "No matching categories found"
+    }
+  });
+  table.on('search.dt', function() {
+    const body = $('#categoriesTable tbody');
+    body.find('td').removeClass('highlight');
+    const term = table.search().toLowerCase();
+    if (!term) return;
+    body.find('tr:visible').each(function() {
+      $(this).find('td').each(function() {
+        const cell = $(this);
+        if (cell.text().toLowerCase().includes(term)) cell.addClass('highlight');
+      });
+    });
+  });
+
+  // Sidebar height fix
+  (function preciseSidebarHeight(){
+    const sb = document.querySelector('.sidebar');
+    if (!sb) return;
+    function setH(){ sb.style.height = window.innerHeight + 'px'; }
+    setH(); window.addEventListener('resize', setH);
+  })();
+
+  // Auto-hide alerts
+  document.querySelectorAll('.alert').forEach(alert => {
+    setTimeout(() => { try { bootstrap.Alert.getOrCreateInstance(alert).close(); } catch(e){} }, 4000);
+  });
+
+  // ====== Modals: Add / Edit (JS) ======
+  const addModal   = new bootstrap.Modal(document.getElementById('addCategoryModal'));
+  const editModal  = new bootstrap.Modal(document.getElementById('editCategoryModal'));
+
+  // Open Add modal
+  $('#btnOpenAdd').on('click', () => {
+    const f = document.getElementById('addCategoryForm');
+    f.reset();
+    const input = document.getElementById('add-name');
+    input.classList.remove('is-invalid');
+    addModal.show();
+    setTimeout(()=> input.focus(), 150);
+  });
+
+  // Open Edit modal with data from row
+  $(document).on('click', '.btn-edit', function() {
+    const id   = this.getAttribute('data-id');
+    const name = this.getAttribute('data-name');
+    const del  = this.getAttribute('data-deleted') === 'true';
+
+    document.getElementById('edit-id').value   = id || '';
+    const nameInput = document.getElementById('edit-name');
+    nameInput.value = name || '';
+    nameInput.classList.remove('is-invalid');
+
+    const note = document.getElementById('edit-status-note');
+    note.textContent = del ? 'Status: Deleted (actions may be limited).' : 'Status: Active';
+
+    editModal.show();
+    setTimeout(()=> nameInput.focus(), 150);
+  });
+
+  // Simple client-side validation for both forms
+  function validateName(inputEl){
+    const v = (inputEl.value || '').trim();
+    const ok = v.length >= 2 && v.length <= 255;
+    inputEl.classList.toggle('is-invalid', !ok);
+    return ok;
+  }
+
+  // Real-time uniqueness check for edit form
+  $('#edit-name').on('blur', function() {
+    const name = $(this).val().trim();
+    const id = $('#edit-id').val();
+    
+    if (name.length >= 2) {
+      $.get('/categories/check-unique', { name: name, id: id }, function(response) {
+        const nameInput = document.getElementById('edit-name');
+        if (!response.unique) {
+          nameInput.classList.add('is-invalid');
+          // Show inline error message
+          let errorDiv = nameInput.nextElementSibling;
+          if (!errorDiv || !errorDiv.classList.contains('invalid-feedback')) {
+            errorDiv = document.createElement('div');
+            errorDiv.className = 'invalid-feedback';
+            nameInput.parentNode.appendChild(errorDiv);
+          }
+          errorDiv.textContent = response.message;
+          errorDiv.style.display = 'block';
+        } else {
+          nameInput.classList.remove('is-invalid');
+          const errorDiv = nameInput.nextElementSibling;
+          if (errorDiv && errorDiv.classList.contains('invalid-feedback')) {
+            errorDiv.style.display = 'none';
+          }
+        }
+      });
+    }
+  });
+
+  document.getElementById('addCategoryForm').addEventListener('submit', function(e){
+    const ok = validateName(document.getElementById('add-name'));
+    if (!ok) { e.preventDefault(); }
+  });
+
+  // MODIFIED: Edit form submission with AJAX
+  document.getElementById('editCategoryForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    
+    const nameInput = document.getElementById('edit-name');
+    const nameOk = validateName(nameInput);
+    
+    if (!nameOk) {
+      showAlert('Please enter a valid category name (2-255 characters).', 'danger');
+      return;
+    }
+
+    // Show loading state
+    const submitBtn = this.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Updating...';
+    submitBtn.disabled = true;
+
+    // Submit via AJAX
+    const formData = new FormData(this);
+    
+    fetch('/categories/update', {
+      method: 'POST',
+      body: new URLSearchParams(formData),
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        showAlert(data.message, 'success');
+        editModal.hide();
+        // Reload the page after a short delay to show updated data
+        setTimeout(() => {
+          window.location.reload();
+        }, 1500);
+      } else {
+        showAlert(data.message, 'danger');
+        // Restore button state
+        submitBtn.innerHTML = originalText;
+        submitBtn.disabled = false;
+      }
+    })
+    .catch(error => {
+      showAlert('An error occurred while updating the category.', 'danger');
+      // Restore button state
+      submitBtn.innerHTML = originalText;
+      submitBtn.disabled = false;
+    });
+  });
+
+  // Helper function to show alerts
+  function showAlert(message, type) {
+    // Remove any existing custom alerts
+    $('.custom-alert').remove();
+    
+    const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+    const icon = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-triangle';
+    
+    const alertHtml = `
+      <div class="alert ${alertClass} alert-dismissible fade show custom-alert" role="alert" style="position: fixed; top: 100px; right: 20px; z-index: 9999; min-width: 300px;">
+        <i class="fas ${icon} me-2"></i>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    `;
+    
+    $('body').append(alertHtml);
+    
+    // Auto-hide after 5 seconds
+    setTimeout(() => {
+      $('.custom-alert').alert('close');
+    }, 5000);
+  }
+
+  // ===== Custom Delete Confirmation (no native confirm, no ${cat.name}) =====
+  const deleteModal = new bootstrap.Modal(document.getElementById('deleteConfirmModal'));
+  let pendingDeleteHref = null;
+
+  $(document).on('click', 'a.js-delete', function (e) {
+    e.preventDefault();
+    pendingDeleteHref = this.getAttribute('href');
+    // Static message – intentionally no category name
+    document.getElementById('deleteConfirmText').textContent =
+      'Are you sure you want to delete this category?';
+    deleteModal.show();
+  });
+
+  document.getElementById('deleteConfirmOk').addEventListener('click', function () {
+    if (pendingDeleteHref) {
+      window.location.href = pendingDeleteHref;
+    }
+  });
+});
+</script>
+
+</body>
+</html>

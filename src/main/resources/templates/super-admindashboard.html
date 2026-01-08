@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CafeHouse Super Admin Dashboard</title>
+
+  <!-- Bootstrap & Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+
+  <style>
+    :root {
+      --cafe-primary: #A65E2E;
+      --cafe-dark: #4E3B31;
+      --cafe-light: #C69C6D;
+    }
+
+    body { 
+      overflow-x: hidden;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      min-height: 100vh;
+    }
+
+    .content {
+      padding-top: 90px;
+      padding-bottom: 3rem;
+      min-height: 100vh;
+    }
+
+    /* Sidebar hovers */
+    .sidebar .nav-link.active { background-color: #007bff !important; }
+    .sidebar::-webkit-scrollbar { width: 6px; }
+    .sidebar::-webkit-scrollbar-thumb { background-color: #495057; border-radius: 3px; }
+
+    /* Page Header */
+    .page-header {
+      background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe-primary) 100%);
+      border-radius: 16px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 8px 24px rgba(166, 94, 46, 0.2);
+      color: white;
+    }
+
+    .page-title {
+      font-size: 2rem;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .page-subtitle {
+      margin: 0.75rem 0 0 0;
+      opacity: 0.9;
+      font-size: 1rem;
+    }
+
+    /* Enhanced KPI Cards */
+    .kpi-card {
+      background: white;
+      border-radius: 16px;
+      padding: 1.75rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      border: none;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+      height: 100%;
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--cafe-dark), var(--cafe-primary));
+      transition: height 0.3s ease;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+    }
+
+    .kpi-card:hover::before {
+      height: 6px;
+    }
+
+    .kpi-icon-wrapper {
+      width: 64px;
+      height: 64px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+      margin-bottom: 1rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-icon-wrapper::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: inherit;
+      opacity: 0.15;
+    }
+
+    .kpi-icon-wrapper i {
+      position: relative;
+      z-index: 1;
+    }
+
+    .icon-users {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .icon-revenue {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      color: white;
+    }
+
+    .icon-stock {
+      background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+      color: white;
+    }
+
+    .kpi-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #6c757d;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.5rem;
+    }
+
+    .kpi-value {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #212529;
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .kpi-currency {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #6c757d;
+      margin-left: 0.25rem;
+    }
+
+    /* Revenue Card Special Layout */
+    .revenue-card {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .revenue-card .kpi-icon-wrapper {
+      margin-bottom: 0;
+      flex-shrink: 0;
+    }
+
+    .revenue-content {
+      flex: 1;
+    }
+
+    /* Out of Stock Card with Link */
+    .stock-card {
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+
+    .stock-card .kpi-card {
+      transition: all 0.3s ease;
+    }
+
+    .stock-card:hover .kpi-card {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 30px rgba(220, 53, 69, 0.15);
+    }
+
+    /* Chart Card */
+    .chart-card {
+      background: white;
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      border: none;
+    }
+
+    .chart-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 2px solid #f1f3f5;
+    }
+
+    .chart-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--cafe-dark);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Enhanced Button Group */
+    .range-toggle {
+      display: inline-flex;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .range-toggle .btn {
+      min-width: 90px;
+      padding: 0.5rem 1.25rem;
+      font-weight: 600;
+      font-size: 0.875rem;
+      border: none;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .range-toggle .btn-primary {
+      background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe-primary) 100%);
+      color: white;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .range-toggle .btn-outline-secondary {
+      background: #f8f9fa;
+      color: #6c757d;
+      border: none;
+    }
+
+    .range-toggle .btn-outline-secondary:hover {
+      background: #e9ecef;
+      color: #495057;
+    }
+
+    /* Chart Container */
+    #paymentsChart {
+      min-height: 360px;
+      margin: 0 -0.5rem;
+    }
+
+    /* Statistics Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 992px) {
+      .content {
+        padding-top: 70px;
+      }
+
+      .page-header {
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .page-title {
+        font-size: 1.5rem;
+      }
+
+      .kpi-value {
+        font-size: 1.75rem;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .revenue-card {
+        flex-direction: column;
+        text-align: center;
+      }
+
+      .chart-header {
+        flex-direction: column;
+        gap: 1rem;
+        align-items: flex-start;
+      }
+
+      .range-toggle {
+        width: 100%;
+      }
+
+      .range-toggle .btn {
+        flex: 1;
+      }
+    }
+
+    @media (max-width: 576px) {
+      .page-header {
+        padding: 1.25rem;
+      }
+
+      .page-title {
+        font-size: 1.25rem;
+      }
+
+      .kpi-card {
+        padding: 1.25rem;
+      }
+
+      .kpi-icon-wrapper {
+        width: 56px;
+        height: 56px;
+        font-size: 1.5rem;
+      }
+
+      .kpi-value {
+        font-size: 1.5rem;
+      }
+    }
+
+    /* Loading Animation */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .kpi-card {
+      animation: fadeInUp 0.5s ease;
+    }
+
+    .kpi-card:nth-child(1) { animation-delay: 0.1s; }
+    .kpi-card:nth-child(2) { animation-delay: 0.2s; }
+    .kpi-card:nth-child(3) { animation-delay: 0.3s; }
+  </style>
+</head>
+<body>
+
+  <!-- Header & Sidebar fragments -->
+  <div th:replace="fragments/header :: header"></div>
+  <div th:replace="fragments/sidebar :: sidebar"></div>
+
+  <!-- Main content -->
+  <div class="container content">
+
+    <!-- KPI Cards Grid -->
+    <div class="row g-4 mb-4">
+      <!-- Total Users -->
+      <div class="col-lg-4 col-md-6">
+        <div class="kpi-card d-flex flex-row align-items-center">
+          <div class="kpi-icon-wrapper icon-users">
+            <i class="fas fa-users"></i>
+          </div>
+          <div class="d-flex flex-column ps-4">
+            <div class="kpi-label">Total Users</div>
+            <h3 class="kpi-value" th:text="${totalUsers} ?: 0">0</h3>
+          </div>
+        </div>
+      </div>
+
+      <!-- Today's Revenue -->
+      <div class="col-lg-4 col-md-6">
+        <div class="kpi-card revenue-card">
+          <div class="kpi-icon-wrapper icon-revenue">
+            <i class="fas fa-dollar-sign"></i>
+          </div>
+          <div class="revenue-content">
+            <div class="kpi-label">Today's Revenue</div>
+            <h3 class="kpi-value">
+              <span th:text="${#numbers.formatDecimal(todayRevenue ?: 0, 0, 'COMMA', 0, 'POINT')}">0</span>
+              <span class="kpi-currency">MMK</span>
+            </h3>
+          </div>
+        </div>
+      </div>
+
+      <!-- Out of Stock -->
+      <div class="col-lg-4 col-md-6">
+        <a th:href="@{/ingredient/ing-list}" class="stock-card">
+          <div class="kpi-card d-flex flex-row align-items-center">
+            <div class="kpi-icon-wrapper icon-stock">
+              <i class="fas fa-box-open"></i>
+            </div>
+            <div class="d-flex flex-column ps-4">
+              <div class="kpi-label">Out of Stock Ingredients</div>
+              <h3 class="kpi-value" th:text="${outOfStock} ?: 0">0</h3>
+              <div class="mt-2">
+                <small class="text-muted">
+                  <i class="fas fa-arrow-right me-1"></i>View details
+                </small>
+              </div>
+            </div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- Sales Performance Chart -->
+    <div class="row">
+      <div class="col-12">
+        <div class="card chart-card">
+          <div class="chart-header">
+            <h5 class="chart-title">
+              <i class="fas fa-chart-bar"></i>
+              Sales Performance
+            </h5>
+            <div class="btn-group range-toggle" role="group" aria-label="Date Range">
+              <button class="btn btn-primary" data-range="week">
+                <i class="fas fa-calendar-week me-1"></i>Week
+              </button>
+              <button class="btn btn-outline-secondary" data-range="month">
+                <i class="fas fa-calendar-alt me-1"></i>Month
+              </button>
+            </div>
+          </div>
+          <div id="paymentsChart"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+
+  <!-- Payments chart (Week & Month only) -->
+  <script>
+  (function () {
+    const el = document.getElementById('paymentsChart');
+    if (!el) return;
+
+    let chart;
+    const btns = document.querySelectorAll('[data-range]');
+    let active = 'week';
+
+    function makeOptions(labels, data, seriesName) {
+      return {
+        chart: { 
+          type: 'bar', 
+          height: 360, 
+          toolbar: { show: false },
+          fontFamily: 'inherit',
+        },
+        series: [{ 
+          name: seriesName || 'Sales', 
+          data: data 
+        }],
+        xaxis: { 
+          categories: labels,
+          labels: {
+            style: {
+              colors: '#6c757d',
+              fontSize: '12px',
+              fontWeight: 500
+            }
+          }
+        },
+        dataLabels: { enabled: false },
+        plotOptions: { 
+          bar: { 
+            borderRadius: 8,
+            columnWidth: '60%',
+            distributed: false,
+          } 
+        },
+        colors: ['#A65E2E'],
+        grid: { 
+          strokeDashArray: 4,
+          borderColor: '#f1f3f5',
+          padding: {
+            top: 0,
+            right: 20,
+            bottom: 0,
+            left: 10
+          }
+        },
+        tooltip: {
+          theme: 'light',
+          y: { 
+            formatter: (val) => Intl.NumberFormat('en-US').format(val) + ' Ks' 
+          },
+          style: {
+            fontSize: '13px',
+            fontFamily: 'inherit'
+          }
+        },
+        yaxis: {
+          labels: { 
+            formatter: (val) => Intl.NumberFormat('en-US', { 
+              notation: 'compact', 
+              compactDisplay: 'short' 
+            }).format(val) + ' Ks',
+            style: {
+              colors: '#6c757d',
+              fontSize: '12px'
+            }
+          }
+        },
+        legend: { 
+          show: false
+        },
+        states: {
+          hover: {
+            filter: {
+              type: 'darken',
+              value: 0.15,
+            }
+          }
+        }
+      };
+    }
+
+    async function load(range) {
+      try {
+        const res = await fetch(`/api/payments/stats?range=${range}`);
+        if (!res.ok) throw new Error('Failed to load chart data');
+        const { labels, data, title } = await res.json();
+
+        const opts = makeOptions(labels, data, title || 'Sales (Ks)');
+        if (chart) { 
+          chart.updateOptions(opts); 
+        } else { 
+          chart = new ApexCharts(el, opts); 
+          chart.render(); 
+        }
+
+        btns.forEach(b => {
+          b.classList.toggle('btn-primary', b.dataset.range === range);
+          b.classList.toggle('btn-outline-secondary', b.dataset.range !== range);
+        });
+      } catch (e) {
+        console.error('Chart error:', e);
+        el.innerHTML = '<div class="text-center text-muted p-5"><i class="fas fa-exclamation-triangle fa-2x mb-3"></i><p>Failed to load chart data</p></div>';
+      }
+    }
+
+    btns.forEach(b => b.addEventListener('click', () => {
+      const r = b.dataset.range;
+      if (r !== active) { 
+        active = r; 
+        load(r); 
+      }
+    }));
+
+    load(active);
+  })();
+  </script>
+</body>
+</html>

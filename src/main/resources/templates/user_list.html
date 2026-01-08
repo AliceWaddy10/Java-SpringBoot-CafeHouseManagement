@@ -1,0 +1,825 @@
+
+ <!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>User Management | CafeHouse</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+
+  <style>
+  /* Cafe theme variables */
+  :root{
+    --cafe-primary: #A65E2E;
+    --cafe-dark: #4E3B31;
+    --cafe-light: #C69C6D;
+    --cafe-cream: #fbf7f2;
+  }
+
+  body { overflow-x: hidden; background-color: #f8f9fa; }
+  .main-content{
+    padding: 2rem 1.5rem 3rem;
+    padding-top: calc(var(--header-height, 64px) + 2rem);
+    min-height: 100vh;
+  }
+
+  /* Page Header */
+  .page-header {
+    background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe-primary) 100%);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 8px 24px rgba(166, 94, 46, 0.2);
+    color: white;
+  }
+  .page-title { font-size: 2rem; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 1rem; }
+  .page-subtitle { margin: 0.75rem 0 0 0; opacity: 0.9; font-size: 1rem; }
+
+  .btn-add-user {
+    background: rgba(255, 255, 255, 0.2);
+    border: 2px solid rgba(255, 255, 255, 0.5);
+    color: white; padding: 0.625rem 1.5rem; font-weight: 600; border-radius: 8px;
+    transition: all 0.2s ease;
+  }
+  .btn-add-user:hover {
+    background: rgba(255, 255, 255, 0.3);
+    border-color: rgba(255, 255, 255, 0.8);
+    color: white; transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(255, 255, 255, 0.2);
+  }
+
+  /* Table Card */
+  .table-card { background: white; border-radius: 12px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08); overflow: hidden; border: none; }
+  .table-custom { margin-bottom: 0; }
+  .table-custom thead th {
+    background: linear-gradient(to right, var(--cafe-dark), var(--cafe-primary));
+    color: white; font-weight: 600; text-transform: uppercase;
+    font-size: 0.8rem; letter-spacing: 0.5px; padding: 1rem; border: none; white-space: nowrap; text-align: center;
+  }
+  .table-custom tbody td { padding: 1rem; vertical-align: middle; border-color: #f1f3f5; }
+  .table-custom tbody tr { transition: background-color 0.15s ease; }
+  .table-custom tbody tr:hover { background-color: #f8f9fa; }
+  .user-id { font-weight: 700; color: var(--cafe-primary); }
+  .user-name { font-weight: 600; color: #212529; }
+
+  .role-badge { padding: 0.4rem 0.85rem; border-radius: 20px; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.3px; text-transform: uppercase; }
+  .role-superadmin { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+  .role-cashier { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; }
+  .role-admin { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; }
+
+  /* Action Buttons */
+  .btn-action-edit {
+    background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%); border: none; color: #000;
+    padding: 0.5rem 1rem; border-radius: 6px; font-weight: 500; font-size: 0.875rem; transition: all 0.2s ease;
+  }
+  .btn-action-edit:hover { background: linear-gradient(135deg, #ffb300 0%, #f57c00 100%); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(255, 193, 7, 0.3); color: #000; }
+
+  .btn-action-delete {
+    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); border: none; color: white;
+    padding: 0.5rem 1rem; border-radius: 6px; font-weight: 500; font-size: 0.875rem; transition: all 0.2s ease;
+  }
+  .btn-action-delete:hover { background: linear-gradient(135deg, #bd2130 0%, #a71d2a 100%); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3); color: white; }
+
+  /* Disabled/muted look helpers */
+  .btn.disabled, .btn[disabled] { cursor: not-allowed !important; }
+  .opacity-50 { opacity: .5 !important; }
+  .pe-none { pointer-events: none !important; }
+
+  /* Modals */
+  .modal-content { border: none; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2); }
+  .modal-header { background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe-primary) 100%); color: white; padding: 1.5rem; border-bottom: 3px solid var(--cafe-light); }
+  .modal-title { font-weight: 700; font-size: 1.25rem; }
+  .modal-body { padding: 2rem; }
+  .modal-footer { padding: 1.25rem 2rem; background-color: #f8f9fa; border-top: 1px solid #e9ecef; }
+  .form-label { font-weight: 600; color: #495057; margin-bottom: 0.5rem; font-size: 0.9rem; }
+  .form-control, .form-select { border: 2px solid #e9ecef; border-radius: 8px; padding: 0.75rem 1rem; transition: all 0.2s ease; }
+  .form-control:focus, .form-select:focus { border-color: var(--cafe-primary); box-shadow: 0 0 0 0.2rem rgba(166, 94, 46, 0.15); }
+  .form-control:disabled, .form-select:disabled { background-color: #f8f9fa; cursor: not-allowed; }
+
+  /* Confirm Update Modal extra */
+  #confirmUpdateModal .modal-header { background: linear-gradient(90deg, var(--cafe-dark), var(--cafe-primary)); color: white; border-bottom: 3px solid var(--cafe-light); }
+  #confirmUpdateModal .confirm-details { background-color: var(--cafe-cream); border-left: 4px solid var(--cafe-primary); padding: 1.25rem; margin: 1rem 0; border-radius: 8px; }
+  #confirmUpdateModal .btn-warning { background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe-primary) 100%); border: none; color: white; padding: 0.625rem 1.75rem; font-weight: 600; border-radius: 8px; }
+
+  /* Delete Modal extras */
+  .delete-warning { background-color: #fff3cd; border-left: 4px solid #ffc107; padding: 1.25rem; margin: 1rem 0; border-radius: 8px; }
+  .delete-danger { background-color: #f8d7da; border-left: 4px solid #dc3545; padding: 1rem 1.25rem; margin: 1rem 0; border-radius: 8px; }
+  .user-info { font-family: 'Courier New', monospace; background-color: #f8f9fa; padding: 1rem; border-radius: 8px; border: 2px solid #dee2e6; }
+  .user-info .row { margin-bottom: 0.5rem; }
+
+  /* Empty State */
+  .empty-state { padding: 3rem 1rem; text-align: center; color: #6c757d; }
+  .empty-state-icon { font-size: 3rem; color: #dee2e6; margin-bottom: 1rem; }
+
+  /* Pagination */
+  .table-pager-wrap { display: flex; justify-content: center; padding: 1.5rem; background-color: #f8f9fa; border-top: 1px solid #e9ecef; }
+  .pagination .page-link { color: var(--cafe-dark); border-color: #dee2e6; padding: 0.5rem 0.85rem; font-weight: 500; margin: 0 2px; border-radius: 6px; transition: all 0.2s ease; }
+  .pagination .page-link:hover { background-color: var(--cafe-light); border-color: var(--cafe-primary); color: white; }
+  .pagination .page-item.active .page-link { background: linear-gradient(135deg, var(--cafe-dark) 0%, var(--cafe-primary) 100%); border-color: var(--cafe-primary); color: white; }
+  .pagination .page-item.disabled .page-link { background-color: #f8f9fa; border-color: #dee2e6; color: #adb5bd; }
+
+  /* Responsive */
+  @media (max-width: 992px) {
+    .main-content { padding: 1.5rem 1rem 2rem; padding-top: calc(var(--header-height, 64px) + 1.5rem); }
+    .page-header { padding: 1.5rem; }
+    .page-title { font-size: 1.5rem; }
+  }
+  @media (max-width: 768px) {
+    .table-custom { font-size: 0.875rem; }
+    .table-custom thead th, .table-custom tbody td { padding: 0.75rem 0.5rem; }
+    .modal-body { padding: 1.5rem; }
+  }
+  @media (max-width: 576px) {
+    .page-title { font-size: 1.25rem; flex-direction: column; align-items: flex-start; }
+    .btn-add-user { width: 100%; margin-top: 1rem; }
+  }
+  </style>
+</head>
+<body>
+
+<!-- Fragments -->
+<div th:replace="fragments/header :: header"></div>
+<div th:replace="fragments/sidebar :: sidebar"></div>
+
+<!-- Main Content -->
+<div class="main-content">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div>
+        <h3 class="page-title">
+          <i class="fas fa-users"></i>
+          User Management
+        </h3>
+        <p class="page-subtitle">Manage system users, roles, and permissions</p>
+      </div>
+      <button type="button" class="btn btn-add-user" data-bs-toggle="modal" data-bs-target="#addUserModal">
+        <i class="fas fa-user-plus me-2"></i>Add New User
+      </button>
+    </div>
+  </div>
+
+  <!-- Table Card -->
+  <div class="card table-card">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table id="userTable" class="table table-custom table-hover mb-0">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Staff ID</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Gender</th>
+              <th>Role</th>
+              <th>Created At</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- FIXED: Using user.id instead of n.count -->
+            <tr th:each="user : ${users}" data-user-row
+                th:attr="data-id=${user.id},
+                         data-staffid=${user.staffId},
+                         data-name=${user.name},
+                         data-email=${user.email},
+                         data-gender=${user.gender},
+                         data-role=${user.role},
+                         data-created=${#dates.format(user.createdAt, 'dd-MM-yyyy h:mma')}">
+              <td class="text-center">
+                <span class="user-id" th:text="'#' + ${user.id}">#1</span>
+              </td>
+              <td th:text="${user.staffId}">S001</td>
+              <td><span class="user-name" th:text="${user.name}">John Doe</span></td>
+              <td th:text="${user.email}">john@example.com</td>
+              <td th:text="${user.gender}">Male</td>
+              <td class="text-center">
+                <span class="role-badge"
+                      th:classappend="${user.role == 1} ? 'role-superadmin' : (${user.role == 2} ? 'role-cashier' : 'role-admin')">
+                  <span th:if="${user.role == 1}">Super Admin</span>
+                  <span th:if="${user.role == 2}">Cashier</span>
+                  <span th:if="${user.role == 3}">Admin</span>
+                </span>
+              </td>
+              <td th:text="${#dates.format(user.createdAt, 'dd-MM-yyyy h:mma')}">01-01-2025 12:00PM</td>
+              <td class="text-center">
+                <!-- Edit button - always enabled -->
+                <button type="button" class="btn btn-action-edit btn-sm me-2 btn-edit" aria-label="Edit user">
+                  <i class="fas fa-edit me-1"></i> Edit
+                </button>
+                <!-- Delete button - disabled for Super Admin -->
+                <button type="button"
+                        class="btn btn-action-delete btn-sm btn-delete"
+                        th:classappend="${user.role == 1} ? 'disabled opacity-50 pe-none' : ''"
+                        th:attr="data-user-id=${user.id},
+                                 data-user-name=${user.name},
+                                 data-user-email=${user.email},
+                                 data-user-role=${user.role == 1 ? 'Super Admin' : (user.role == 2 ? 'Cashier' : 'Admin')}"
+                        th:if="${user.role != 1}"
+                        aria-label="Delete user">
+                  <i class="fas fa-trash me-1"></i> Delete
+                </button>
+                <!-- Disabled delete button for Super Admin -->
+                <button type="button"
+                        class="btn btn-action-delete btn-sm disabled opacity-50 pe-none"
+                        th:if="${user.role == 1}"
+                        title="Super Admin accounts cannot be deleted">
+                  <i class="fas fa-trash me-1"></i> Delete
+                </button>
+              </td>
+            </tr>
+
+            <!-- Server-side empty state -->
+            <tr id="serverEmptyRow" th:if="${#lists.isEmpty(users)}">
+              <td colspan="8">
+                <div class="empty-state">
+                  <div class="empty-state-icon"><i class="fas fa-users"></i></div>
+                  <p class="fw-semibold mb-1">No users found</p>
+                  <p class="text-muted mb-0">Click "Add New User" to create your first user</p>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="table-pager-wrap">
+        <nav aria-label="User table pagination">
+          <ul id="tablePager" class="pagination mb-0"></ul>
+        </nav>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD USER MODAL -->
+<div class="modal fade" id="addUserModal" tabindex="-1" aria-labelledby="addUserLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="addUserLabel"><i class="fas fa-user-plus me-2"></i>Add New User</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <form th:action="@{/user/save}" method="post" class="needs-validation" novalidate>
+        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label for="name" class="form-label"><i class="fas fa-user me-1"></i>Name:</label>
+              <input id="name" name="name" type="text" class="form-control" placeholder="Enter full name" required />
+              <div class="invalid-feedback">Please enter a name.</div>
+            </div>
+            <div class="col-12">
+              <label for="email" class="form-label"><i class="fas fa-envelope me-1"></i>Email:</label>
+              <input id="email" name="email" type="email" class="form-control" placeholder="Enter email address" required />
+              <div class="invalid-feedback">Please enter a valid email.</div>
+            </div>
+            <div class="col-md-6">
+              <label for="gender" class="form-label"><i class="fas fa-venus-mars me-1"></i>Gender:</label>
+              <select id="gender" name="gender" class="form-select" required>
+                <option value="" selected disabled>Choose...</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+              <div class="invalid-feedback">Please select a gender.</div>
+            </div>
+            <div class="col-md-6">
+              <label for="role" class="form-label"><i class="fas fa-user-tag me-1"></i>Role:</label>
+              <select id="role" name="role" class="form-select" required>
+                <option value="" selected disabled>Choose...</option>
+                <option value="1">Super Admin</option>
+                <option value="2">Cashier</option>
+                <option value="3">Admin</option>
+              </select>
+              <div class="invalid-feedback">Please select a role.</div>
+            </div>
+            <div class="col-12">
+              <label for="password" class="form-label"><i class="fas fa-lock me-1"></i>Password:</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                <input id="password" type="password" class="form-control" placeholder="Default will be set automatically" disabled aria-disabled="true" title="Password is set automatically on registration">
+              </div>
+              <div class="form-text">
+                <i class="fas fa-info-circle me-1"></i>
+                <strong>Note:</strong> Cafe123 is the default password after registration. Please change it on first login.
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><i class="fas fa-times me-1"></i> Cancel</button>
+          <button type="submit" class="btn btn-success"><i class="fas fa-save me-1"></i> Save User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT USER MODAL -->
+<div class="modal fade" id="editUserModal" tabindex="-1" aria-labelledby="editUserLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="editUserLabel"><i class="fas fa-user-pen me-2"></i>Edit User</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <form id="editUserForm" th:action="@{/user/update}" method="post" class="needs-validation" novalidate>
+        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+        <input type="hidden" name="id" id="edit-id" />
+
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="edit-staffId" class="form-label"><i class="fas fa-id-badge me-1"></i>Staff ID:</label>
+              <input id="edit-staffId" name="staffId" type="text" class="form-control" required />
+              <div class="invalid-feedback">Please enter a staff ID.</div>
+            </div>
+
+            <div class="col-md-6">
+              <label for="edit-role" class="form-label"><i class="fas fa-user-tag me-1"></i>Role:</label>
+              <select id="edit-role" name="role" class="form-select" required>
+                <option value="" disabled>Choose...</option>
+                <option value="1">Super Admin</option>
+                <option value="2">Cashier</option>
+                <option value="3">Admin</option>
+              </select>
+              <div class="invalid-feedback">Please select a role.</div>
+            </div>
+
+            <div class="col-12">
+              <label for="edit-name" class="form-label"><i class="fas fa-user me-1"></i>Name:</label>
+              <input id="edit-name" name="name" type="text" class="form-control" required />
+              <div class="invalid-feedback">Please enter a name.</div>
+            </div>
+
+            <div class="col-12">
+              <label for="edit-email" class="form-label"><i class="fas fa-envelope me-1"></i>Email:</label>
+              <input id="edit-email" name="email" type="email" class="form-control" required />
+              <div class="invalid-feedback">Please enter a valid email.</div>
+            </div>
+
+            <div class="col-md-6">
+              <label for="edit-gender" class="form-label"><i class="fas fa-venus-mars me-1"></i>Gender:</label>
+              <select id="edit-gender" name="gender" class="form-select" required>
+                <option value="" disabled>Choose...</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+              <div class="invalid-feedback">Please select a gender.</div>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label"><i class="fas fa-calendar me-1"></i>Created At:</label>
+              <input id="edit-created" type="text" class="form-control" disabled aria-disabled="true">
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><i class="fas fa-times me-1"></i> Cancel</button>
+          <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i> Update User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM UPDATE MODAL -->
+<div class="modal fade" id="confirmUpdateModal" tabindex="-1" aria-labelledby="confirmUpdateLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title" id="confirmUpdateLabel"><i class="fas fa-triangle-exclamation me-2"></i>Confirm Update</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body">
+        <p class="mb-3"><i class="fas fa-question-circle text-warning me-2"></i>Are you sure you want to update this user?</p>
+
+        <div class="confirm-details">
+          <div class="row"><div class="col-6"><strong>Name:</strong></div><div class="col-6"><span id="confirm-name">—</span></div></div>
+          <div class="row"><div class="col-6"><strong>Email:</strong></div><div class="col-6"><span id="confirm-email">—</span></div></div>
+          <div class="row"><div class="col-6"><strong>Staff ID:</strong></div><div class="col-6"><span id="confirm-staffid">—</span></div></div>
+          <div class="row"><div class="col-6"><strong>Role:</strong></div><div class="col-6"><span id="confirm-role">—</span></div></div>
+          <div class="row"><div class="col-6"><strong>Gender:</strong></div><div class="col-6"><span id="confirm-gender">—</span></div></div>
+        </div>
+        <div class="form-text mt-2"><i class="fas fa-info-circle me-1"></i>This action will permanently save changes to the database.</div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><i class="fas fa-times me-1"></i> Cancel</button>
+        <button id="confirmUpdateBtn" type="button" class="btn btn-warning"><i class="fas fa-check me-1"></i> Yes, Update</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM DELETE MODAL -->
+<div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-labelledby="confirmDeleteLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-danger">
+      <div class="modal-header bg-danger text-white">
+        <h6 class="modal-title" id="confirmDeleteLabel"><i class="fas fa-trash me-2"></i>Confirm Deletion</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="text-center mb-3"><i class="fas fa-exclamation-triangle text-danger" style="font-size: 3rem;"></i></div>
+        <p class="text-center mb-3 fs-5"><strong>Delete User Account?</strong></p>
+        <p class="text-center text-muted mb-4">This action cannot be undone. All user data will be permanently removed.</p>
+
+        <div class="delete-warning">
+          <h6 class="mb-2"><i class="fas fa-user me-2 text-warning"></i>User to be deleted:</h6>
+          <div class="user-info">
+            <div class="row"><div class="col-4"><strong>Name:</strong></div><div class="col-8"><span id="delete-user-name">—</span></div></div>
+            <div class="row"><div class="col-4"><strong>Email:</strong></div><div class="col-8"><span id="delete-user-email">—</span></div></div>
+            <div class="row"><div class="col-4"><strong>Role:</strong></div><div class="col-8"><span id="delete-user-role">—</span></div></div>
+            <div class="row"><div class="col-4"><strong>ID:</strong></div><div class="col-8"><span id="delete-user-id">—</span></div></div>
+          </div>
+        </div>
+
+        <div class="delete-danger">
+          <h6 class="mb-1"><i class="fas fa-warning me-2 text-danger"></i>What will be deleted:</h6>
+          <ul class="mb-0 small">
+            <li>User account and login credentials</li>
+            <li>All associated data and history</li>
+            <li>User permissions and access rights</li>
+          </ul>
+        </div>
+
+        <div class="form-check mt-3">
+          <input class="form-check-input" type="checkbox" id="deleteConfirmCheck">
+          <label class="form-check-label small text-muted" for="deleteConfirmCheck">
+            I understand this action is permanent and cannot be undone
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><i class="fas fa-times me-1"></i> Cancel</button>
+        <button id="confirmDeleteBtn" type="button" class="btn btn-danger" disabled><i class="fas fa-trash me-1"></i> Delete User</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+/* === Bootstrap form validation & modal resets === */
+(() => {
+  const forms = document.querySelectorAll('.needs-validation');
+  Array.from(forms).forEach(form => {
+    form.addEventListener('submit', event => {
+      if (!form.checkValidity()) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      form.classList.add('was-validated');
+    }, false);
+  });
+
+  const addUserModal = document.getElementById('addUserModal');
+  addUserModal?.addEventListener('hidden.bs.modal', () => {
+    const form = addUserModal.querySelector('form');
+    if (form) { form.reset(); form.classList.remove('was-validated'); }
+  });
+  addUserModal?.addEventListener('shown.bs.modal', () => {
+    document.getElementById('name')?.focus();
+  });
+
+  const editUserModal = document.getElementById('editUserModal');
+  editUserModal?.addEventListener('hidden.bs.modal', () => {
+    const form = editUserModal.querySelector('form');
+    if (form) { form.classList.remove('was-validated'); }
+  });
+})();
+</script>
+
+<script>
+/* === Only disable Delete buttons for Super Admin === */
+(function () {
+  function disableSuperAdminDeleteButtons() {
+    const rows = document.querySelectorAll('#userTable tbody tr[data-user-row]:not([hidden])[data-role="1"]');
+    rows.forEach(tr => {
+      // Only disable Delete buttons for Super Admin
+      tr.querySelectorAll('.btn-action-delete, .btn-delete').forEach(btn => {
+        btn.disabled = true;
+        btn.setAttribute('aria-disabled', 'true');
+        btn.classList.add('disabled', 'opacity-50', 'pe-none');
+        btn.title = 'Super Admin accounts cannot be deleted';
+      });
+    });
+  }
+
+  window.__disableSuperAdminDeleteButtons = disableSuperAdminDeleteButtons;
+  document.addEventListener('DOMContentLoaded', disableSuperAdminDeleteButtons);
+})();
+</script>
+
+<script>
+/* ===== Simple client-side pagination (10 rows per page) ===== */
+(function () {
+  const PAGE_SIZE = 10;
+  const tbody = document.querySelector('#userTable tbody');
+  if (!tbody) return;
+
+  const allRows = Array.from(tbody.querySelectorAll('tr[data-user-row]'));
+  const emptyRow = document.getElementById('serverEmptyRow');
+  const pager = document.getElementById('tablePager');
+
+  if (allRows.length === 0) {
+    if (emptyRow) emptyRow.hidden = false;
+    if (pager) pager.innerHTML = '';
+    return;
+  }
+  if (emptyRow) emptyRow.hidden = true;
+
+  const totalPages = Math.max(1, Math.ceil(allRows.length / PAGE_SIZE));
+  let current = 1;
+
+  function renderPage(page) {
+    current = Math.min(Math.max(page, 1), totalPages);
+    const start = (current - 1) * PAGE_SIZE;
+    const end = start + PAGE_SIZE;
+    allRows.forEach((tr, idx) => { tr.hidden = !(idx >= start && idx < end); });
+    renderPager();
+    wireEditButtons();   // rebind for visible rows (includes Super Admin)
+    wireDeleteButtons(); // rebind for visible rows (excludes Super Admin)
+    // Only disable Super Admin DELETE buttons
+    window.__disableSuperAdminDeleteButtons && window.__disableSuperAdminDeleteButtons();
+  }
+
+  // Make renderPage available to other scripts if needed
+  window.renderPage = renderPage;
+
+  function renderPager() {
+    if (!pager) return;
+    pager.innerHTML = '';
+    pager.appendChild(pageItem('«', current > 1, () => renderPage(current - 1)));
+
+    const pagesToShow = new Set([1, current - 1, current, current + 1, totalPages].filter(p => p >= 1 && p <= totalPages));
+    let lastAdded = 0;
+    for (let p = 1; p <= totalPages; p++) {
+      if (!pagesToShow.has(p)) continue;
+      if (p - lastAdded > 1) pager.appendChild(ellipsisItem());
+      pager.appendChild(pageItem(String(p), true, () => renderPage(p), p === current));
+      lastAdded = p;
+    }
+    pager.appendChild(pageItem('»', current < totalPages, () => renderPage(current + 1)));
+  }
+
+  function pageItem(label, enabled, onClick, active = false) {
+    const li = document.createElement('li');
+    li.className = 'page-item' + (active ? ' active' : '') + (!enabled ? ' disabled' : '');
+    const a = document.createElement('button');
+    a.type = 'button';
+    a.className = 'page-link';
+    a.textContent = label;
+    if (enabled) a.addEventListener('click', onClick);
+    li.appendChild(a);
+    return li;
+  }
+
+  function ellipsisItem() {
+    const li = document.createElement('li');
+    li.className = 'page-item disabled';
+    const span = document.createElement('span');
+    span.className = 'page-link';
+    span.textContent = '…';
+    li.appendChild(span);
+    return li;
+  }
+
+  // ---- Edit modal wiring (FIXED - Properly sets role dropdown) ----
+  function wireEditButtons() {
+    const buttons = document.querySelectorAll('#userTable tbody tr[data-user-row]:not([hidden]) .btn-edit');
+    const modalEl = document.getElementById('editUserModal');
+    if (!modalEl) return;
+    const bsModal = new bootstrap.Modal(modalEl);
+
+    buttons.forEach(btn => {
+      btn.onclick = function() {
+        const tr = this.closest('tr[data-user-row]');
+        if (!tr) return;
+
+        const id = tr.getAttribute('data-id') || '';
+        const staffId = tr.getAttribute('data-staffid') || '';
+        const name = tr.getAttribute('data-name') || '';
+        const email = tr.getAttribute('data-email') || '';
+        const gender = tr.getAttribute('data-gender') || '';
+        const role = tr.getAttribute('data-role') || '';
+        const created = tr.getAttribute('data-created') || '';
+
+        console.log("🔄 Editing user:", name, "Role:", role, "ID:", id);
+
+        // Set form values
+        document.getElementById('edit-id').value = id;
+        document.getElementById('edit-staffId').value = staffId;
+        document.getElementById('edit-name').value = name;
+        document.getElementById('edit-email').value = email;
+        document.getElementById('edit-gender').value = gender;
+        document.getElementById('edit-created').value = created;
+
+        // ✅ FIX: Multiple ways to set role dropdown to ensure it works
+        const roleSelect = document.getElementById('edit-role');
+        
+        // Method 1: Direct value assignment
+        roleSelect.value = role;
+        console.log("Method 1 - Setting role to:", role);
+        
+        // Method 2: Force selection after a small delay
+        setTimeout(() => {
+          if (roleSelect.value !== role) {
+            console.log("Method 1 failed, trying Method 2");
+            roleSelect.value = role;
+            
+            // Method 3: Loop through options if still not working
+            if (roleSelect.value !== role) {
+              console.log("Method 2 failed, trying Method 3");
+              for (let option of roleSelect.options) {
+                if (option.value === role) {
+                  option.selected = true;
+                  break;
+                }
+              }
+            }
+          }
+          console.log("Final role selection:", roleSelect.value);
+        }, 50);
+
+        bsModal.show();
+      };
+    });
+  }
+
+  // ---- Delete modal wiring (STILL protects Super Admin) ----
+  function wireDeleteButtons() {
+    // Only wire delete buttons for non-Super Admin users
+    const buttons = document.querySelectorAll('#userTable tbody tr[data-user-row]:not([hidden]):not([data-role="1"]) .btn-delete');
+    const modalEl = document.getElementById('confirmDeleteModal');
+    if (!modalEl) return;
+    const bsModal = new bootstrap.Modal(modalEl, { backdrop: 'static' });
+
+    buttons.forEach(btn => {
+      btn.onclick = function(e) {
+        e.preventDefault();
+
+        const userId = this.getAttribute('data-user-id') || '';
+        const userName = this.getAttribute('data-user-name') || '';
+        const userEmail = this.getAttribute('data-user-email') || '';
+        const userRole = this.getAttribute('data-user-role') || '';
+
+        window.currentDeleteUserId = userId;
+
+        document.getElementById('delete-user-name').textContent = userName;
+        document.getElementById('delete-user-email').textContent = userEmail;
+        document.getElementById('delete-user-role').textContent = userRole;
+        document.getElementById('delete-user-id').textContent = userId;
+
+        const checkbox = document.getElementById('deleteConfirmCheck');
+        const deleteBtn = document.getElementById('confirmDeleteBtn');
+        if (checkbox) checkbox.checked = false;
+        if (deleteBtn) {
+          deleteBtn.disabled = true;
+          deleteBtn.innerHTML = '<i class="fas fa-trash me-1"></i> Delete User';
+        }
+
+        bsModal.show();
+      };
+    });
+  }
+
+  renderPage(1);
+})();
+</script>
+
+<script>
+/* ===== DEBUG: Check form data before submission ===== */
+(function() {
+  const editForm = document.getElementById('editUserForm');
+  
+  editForm.addEventListener('submit', function(e) {
+    console.log("=== FORM SUBMISSION DATA ===");
+    console.log("ID:", document.getElementById('edit-id').value);
+    console.log("Name:", document.getElementById('edit-name').value);
+    console.log("Email:", document.getElementById('edit-email').value);
+    console.log("Role:", document.getElementById('edit-role').value);
+    console.log("Gender:", document.getElementById('edit-gender').value);
+    console.log("Staff ID:", document.getElementById('edit-staffId').value);
+    console.log("============================");
+  });
+})();
+</script>
+
+<script>
+/* ===== CONFIRMATION MODAL FOR EDIT FORM ===== */
+(function() {
+  const editForm = document.getElementById('editUserForm');
+  const confirmModal = new bootstrap.Modal(document.getElementById('confirmUpdateModal'), { backdrop: 'static' });
+  const confirmBtn = document.getElementById('confirmUpdateBtn');
+
+  function getRoleLabel(roleValue) {
+    return String(roleValue) === '1' ? 'Super Admin' : String(roleValue) === '2' ? 'Cashier' : String(roleValue) === '3' ? 'Admin' : roleValue || '—';
+  }
+
+  if (editForm) {
+    editForm.addEventListener('submit', function(e) {
+      if (!editForm.checkValidity()) {
+        return;
+      }
+      e.preventDefault();
+
+      // Get current form values
+      const currentRole = document.getElementById('edit-role').value;
+      const currentName = document.getElementById('edit-name').value;
+      
+      console.log("🔍 CONFIRMATION MODAL - Role value:", currentRole);
+
+      const formData = {
+        name: currentName,
+        email: document.getElementById('edit-email').value.trim() || '—',
+        staffId: document.getElementById('edit-staffId').value.trim() || '—',
+        role: getRoleLabel(currentRole),
+        gender: document.getElementById('edit-gender').value || '—'
+      };
+
+      document.getElementById('confirm-name').textContent = formData.name;
+      document.getElementById('confirm-email').textContent = formData.email;
+      document.getElementById('confirm-staffid').textContent = formData.staffId;
+      document.getElementById('confirm-role').textContent = formData.role;
+      document.getElementById('confirm-gender').textContent = formData.gender;
+
+      confirmModal.show();
+    });
+  }
+
+  if (confirmBtn) {
+    confirmBtn.addEventListener('click', function() {
+      this.disabled = true;
+      this.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Updating...';
+      document.getElementById('editUserForm').submit();
+    });
+  }
+
+  const confirmModalEl = document.getElementById('confirmUpdateModal');
+  if (confirmModalEl) {
+    confirmModalEl.addEventListener('hidden.bs.modal', function() {
+      if (confirmBtn) {
+        confirmBtn.disabled = false;
+        confirmBtn.innerHTML = '<i class="fas fa-check me-1"></i> Yes, Update';
+      }
+    });
+  }
+})();
+</script>
+
+<script>
+/* ===== DELETE CONFIRMATION MODAL LOGIC ===== */
+(function() {
+  const deleteModal = document.getElementById('confirmDeleteModal');
+  const deleteBtn = document.getElementById('confirmDeleteBtn');
+  const checkbox = document.getElementById('deleteConfirmCheck');
+
+  if (checkbox && deleteBtn) {
+    checkbox.addEventListener('change', function() {
+      deleteBtn.disabled = !this.checked;
+    });
+  }
+
+  if (deleteBtn) {
+    deleteBtn.addEventListener('click', function() {
+      if (!window.currentDeleteUserId) {
+        console.error('No user ID found for deletion');
+        return;
+      }
+
+      this.disabled = true;
+      this.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Deleting...';
+      window.location.href = `/user/delete/${window.currentDeleteUserId}`;
+    });
+  }
+
+  if (deleteModal) {
+    deleteModal.addEventListener('hidden.bs.modal', function() {
+      if (checkbox) checkbox.checked = false;
+      if (deleteBtn) {
+        deleteBtn.disabled = true;
+        deleteBtn.innerHTML = '<i class="fas fa-trash me-1"></i> Delete User';
+      }
+      window.currentDeleteUserId = null;
+    });
+  }
+})();
+</script>
+
+</body>
+</html>
